@@ -93,7 +93,7 @@
         <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
         <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
         <PackageReference Include="System.Management" Version="8.0.0" />
-        <PackageReference Include="System.DirectoryServices.AccountManagement" Version="7.0.0" />
+        <PackageReference Include="System.DirectoryServices.AccountManagement" Version="11.0.0" />
 
         <Manifest Include="$(ApplicationManifest)" />
     </ItemGroup>
