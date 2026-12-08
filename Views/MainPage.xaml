@@ -60,11 +60,6 @@
                 <ProgressRing Width="18" Height="18"
                               IsActive="{Binding IsBusy}"
                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-                <Button x:Name="AppUpdateButton"
-                        Content="Atualizar aplicativo"
-                        Click="OnCheckAppUpdateClick"
-                        IsEnabled="{Binding CanInteract}"
-                        Visibility="Collapsed" />
             </StackPanel>
         </Grid>
 
@@ -647,6 +642,11 @@
                             <TextBlock Text="{Binding AboutSummaryText}"
                                        TextWrapping="WrapWholeWords"
                                        Foreground="{ThemeResource TextFillColorSecondary}" />
+                            <Button x:Name="AppUpdateButton"
+                                    Content="Atualizar aplicativo"
+                                    Click="OnCheckAppUpdateClick"
+                                    IsEnabled="{Binding CanInteract}"
+                                    Visibility="Collapsed" />
                         </StackPanel>
 
                         <Border Padding="12"
