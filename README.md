@@ -44,11 +44,11 @@ O produto funciona sem esses componentes. Somente as funcionalidades dependentes
 
 ## Tela inicial
 
-A tela Início mostra as novidades recentes e o resumo do Gerenciador de imediato.
-O status de programas, licença e certificado do Biometric usa os resultados das
-verificações existentes na abertura, sem iniciar novas consultas.
-Para atualizar as novidades ao preparar uma versão, revise o bloco
-"Novidades recentes" em `Views/MainPage.xaml`.
+A tela Início mostra as novidades recentes de imediato. **Ver mais** abre o histórico
+das versões publicadas sem precisar de Internet. O status do computador usa apenas
+os resultados das verificações existentes na abertura.
+Ao preparar uma versão, atualize `Models/ReleaseHistory.cs` para manter as novidades
+e o histórico em uma única lista.
 
 ## Busca
 

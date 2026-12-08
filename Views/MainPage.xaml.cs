@@ -1,4 +1,5 @@
 using GerenciadorIcpBrasil.Services;
+using GerenciadorIcpBrasil.Models;
 using GerenciadorIcpBrasil.ViewModels;
 using GerenciadorIcpBrasil.Modules.InstallerLauncher.Services;
 using System.Net.NetworkInformation;
@@ -126,6 +127,47 @@ public sealed partial class MainPage : Page
         }
 
         await CheckAppUpdateAsync(silentIfUpToDate: true);
+    }
+
+    private async void OnReleaseHistoryClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        var versions = new StackPanel { Spacing = 20 };
+        foreach (var entry in ReleaseHistory.Entries)
+        {
+            var section = new StackPanel { Spacing = 6 };
+            var title = new TextBlock
+            {
+                Text = $"Versão {entry.Version}",
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetHeadingLevel(title,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
+            section.Children.Add(title);
+            foreach (var change in entry.Changes)
+            {
+                section.Children.Add(new TextBlock
+                {
+                    Text = $"• {change}",
+                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                });
+            }
+            versions.Children.Add(section);
+        }
+
+        var dialog = new ContentDialog
+        {
+            Title = "Histórico de atualizações",
+            Content = new ScrollViewer
+            {
+                Content = versions,
+                MaxHeight = 400,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            },
+            CloseButtonText = "Fechar",
+            XamlRoot = XamlRoot,
+        };
+        await dialog.ShowAsync();
     }
 
     private void OnHomeModuleClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

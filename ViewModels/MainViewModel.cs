@@ -92,6 +92,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public HomeStatusViewModel HomeStatus { get; } = new();
 
+    public string HomeReleaseHighlights => ReleaseHistory.Highlights;
+
     public bool ShowHome => SelectedModule?.Id == "inicio" ||
         (!HasSelection && string.IsNullOrWhiteSpace(SearchQuery));
 

@@ -127,15 +127,11 @@
                                     BorderBrush="{ThemeResource CardStrokeColorDefault}" BorderThickness="1" CornerRadius="10" Padding="16">
                                 <StackPanel Spacing="8">
                                     <TextBlock Text="Novidades recentes" FontSize="17" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
-                                    <TextBlock Text="• A busca encontra nomes de programas e itens dos módulos, como Java e auditoria." TextWrapping="Wrap" />
-                                    <TextBlock Text="• O certificado do Biometric é verificado na abertura. A instalação só acontece após sua confirmação." TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding HomeReleaseHighlights}" TextWrapping="Wrap" />
+                                    <Button Content="Ver mais" Click="OnReleaseHistoryClick"
+                                            AutomationProperties.HelpText="Abre o histórico de atualizações por versão." />
                                 </StackPanel>
                             </Border>
-
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="O que o Gerenciador faz" FontSize="17" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
-                                <TextBlock Text="{Binding AboutSummaryText}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondary}" />
-                            </StackPanel>
 
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Status deste computador" FontSize="17" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />

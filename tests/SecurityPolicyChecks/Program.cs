@@ -196,6 +196,15 @@ using (var labels = File.OpenRead(Path.Combine(root, "Views", "MainPage.xaml")))
         "Sinônimo de instalação apareceu em outro módulo.");
 }
 
+var releases = GerenciadorIcpBrasil.Models.ReleaseHistory.Entries;
+var releaseVersions = releases.Select(entry => Version.Parse(entry.Version)).ToArray();
+Check(failures, releaseVersions.Length > 1 && releaseVersions.Distinct().Count() == releaseVersions.Length &&
+    releaseVersions.SequenceEqual(releaseVersions.OrderDescending()),
+    "Histórico deve ter versões distintas, da mais nova à mais antiga.");
+Check(failures, releases.All(entry => entry.Changes.Count > 0) &&
+    releases[0].Changes.Take(2).All(change => GerenciadorIcpBrasil.Models.ReleaseHistory.Highlights.Contains(change)),
+    "O resumo de novidades e o histórico devem compartilhar a mesma fonte.");
+
 var home = new GerenciadorIcpBrasil.ViewModels.HomeStatusViewModel();
 var loadingTransitions = 0;
 home.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(home.IsLoading)) loadingTransitions++; };
