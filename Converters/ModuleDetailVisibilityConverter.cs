@@ -10,6 +10,7 @@ public sealed class ModuleDetailVisibilityConverter : IValueConverter
     {
         return value is ModuleItem module
                && !string.Equals(module.Id, "leitor-certificado", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(module.Id, "sobre", StringComparison.OrdinalIgnoreCase)
             ? Visibility.Visible
             : Visibility.Collapsed;
     }

@@ -82,13 +82,14 @@ public sealed class InstallerLauncherViewModel : INotifyPropertyChanged
             ? "Modo automático: baixa e executa o instalador automaticamente."
             : "Modo manual: ao clicar em instalar, escolha a pasta. O arquivo será baixado e a pasta será aberta ao concluir.";
 
-    public void RefreshAll()
+    public async Task RefreshAllAsync(CancellationToken cancellationToken = default)
     {
         foreach (var group in Groups)
         {
             foreach (var item in group.Items)
             {
-                item.RefreshState();
+                cancellationToken.ThrowIfCancellationRequested();
+                await item.RefreshStateAsync(cancellationToken);
             }
         }
     }

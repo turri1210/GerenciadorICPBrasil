@@ -77,7 +77,6 @@ var installerConsent = File.ReadAllText(Path.Combine(root, "installer", "consent
 var signPathApplication = File.ReadAllText(Path.Combine(root, ".signpath", "artifact-configurations", "application-v1.xml"));
 var signPathInstaller = File.ReadAllText(Path.Combine(root, ".signpath", "artifact-configurations", "installer-v1.xml"));
 var launchSettings = File.ReadAllText(Path.Combine(root, "Properties", "launchSettings.json"));
-var landingPage = File.ReadAllText(Path.Combine(root, "landing-yez", "index.html"));
 var ciWorkflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
 var releaseWorkflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "release.yml"));
 var installerManager = File.ReadAllText(Path.Combine(root, "Features", "InstallerLauncher", "Services", "InstallerManager.cs"));
@@ -129,8 +128,8 @@ Check(failures, installerScript.Contains("AppPublisher=Rede ICP Brasil", StringC
 Check(failures, !signPathApplication.Contains("Assistente ICP", StringComparison.OrdinalIgnoreCase), "A configuração SignPath do aplicativo ainda usa o nome antigo.");
 Check(failures, !signPathInstaller.Contains("Assistente ICP", StringComparison.OrdinalIgnoreCase), "A configuração SignPath do instalador ainda usa o nome antigo.");
 Check(failures, !launchSettings.Contains("MsixPackage", StringComparison.OrdinalIgnoreCase), "O perfil de execução ainda oferece empacotamento MSIX.");
-Check(failures, !landingPage.Contains("Microsoft Store", StringComparison.OrdinalIgnoreCase), "A página pública ainda menciona a Microsoft Store.");
-Check(failures, !installerScript.Contains("PrepareToInstall", StringComparison.Ordinal), "O instalador ainda executa a instalação de complementos.");
+Check(failures, !Directory.Exists(Path.Combine(root, "landing-yez")), "A pasta landing-yez ainda existe.");
+Check(failures, installerScript.Contains("function PrepareToInstall", StringComparison.Ordinal) && installerScript.Contains("GerenciadorIcpBrasil.SingleInstance", StringComparison.Ordinal), "O instalador não solicita o encerramento do aplicativo antes da atualização.");
 Check(failures, !installerScript.Contains("WebView2BootstrapperUrl", StringComparison.Ordinal), "O instalador ainda baixa o WebView2 Runtime.");
 Check(failures, !installerScript.Contains("WindowsAppRuntimeInstallerUrl", StringComparison.Ordinal), "O instalador ainda baixa o Windows App Runtime.");
 Check(failures, !installerScript.Contains("DotNetDesktopRuntimeInstallerUrl", StringComparison.Ordinal), "O instalador ainda baixa o .NET Desktop Runtime.");

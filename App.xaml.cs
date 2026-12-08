@@ -12,8 +12,16 @@ namespace GerenciadorIcpBrasil
 {
     public partial class App : Application
     {
+        public enum CertificateClientStatus
+        {
+            Stopped,
+            Starting,
+            Running,
+        }
+
         private Window? window;
         public static Window? MainWindow { get; private set; }
+        public static CertificateClientStatus ClientStatus { get; private set; } = CertificateClientStatus.Starting;
         private static readonly string LogDir =
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gerenciador ICP Brasil", "logs");
         private static readonly string LogPath = Path.Combine(LogDir, "app.log");
@@ -25,6 +33,7 @@ namespace GerenciadorIcpBrasil
         private bool _isEnsuringLeitorRunning;
         private bool _isRuntimeStopping;
         private bool _isWindowsShutdownPending;
+        private bool _isShutdownInProgress;
         private IntPtr _trayIconHandle = IntPtr.Zero;
         private IntPtr _originalWndProc = IntPtr.Zero;
         private WndProcDelegate? _wndProcDelegate;
@@ -32,6 +41,7 @@ namespace GerenciadorIcpBrasil
 
         private Mutex? _singleInstanceMutex;
         private EventWaitHandle? _singleInstanceShowEvent;
+        private EventWaitHandle? _installerShutdownEvent;
         private CancellationTokenSource? _singleInstanceListenerCts;
         private Task? _singleInstanceListenerTask;
         private bool _ownsSingleInstanceMutex;
@@ -42,6 +52,7 @@ namespace GerenciadorIcpBrasil
         private static readonly TimeSpan LeitorMonitorInterval = TimeSpan.FromSeconds(15);
         private const string SingleInstanceMutexName = @"Local\GerenciadorIcpBrasil.SingleInstance";
         private const string SingleInstanceShowEventName = @"Local\GerenciadorIcpBrasil.ShowWindow";
+        private const string InstallerShutdownEventName = @"Local\GerenciadorIcpBrasil.InstallerShutdown";
 
         private const int WmApp = 0x8000;
         private const int WmNull = 0x0000;
@@ -249,7 +260,7 @@ namespace GerenciadorIcpBrasil
             {
                 if (msg == WmQueryEndSession)
                 {
-                    PrepareForWindowsShutdown();
+                    _isWindowsShutdownPending = true;
                     return new IntPtr(1);
                 }
 
@@ -257,15 +268,13 @@ namespace GerenciadorIcpBrasil
                 {
                     if (wParam != IntPtr.Zero)
                     {
-                        window?.DispatcherQueue.TryEnqueue(Current.Exit);
+                        window?.DispatcherQueue.TryEnqueue(() => _ = ExitApplicationAsync());
                     }
                     else
                     {
                         _isWindowsShutdownPending = false;
                         _isExplicitExitRequested = false;
-                        _isRuntimeStopping = false;
-                        StartLeitorCertificadoMonitor();
-                        EnsureTrayIcon();
+                        _isShutdownInProgress = false;
                     }
 
                     return IntPtr.Zero;
@@ -476,22 +485,21 @@ namespace GerenciadorIcpBrasil
 
         private void ExitFromTray()
         {
-            _isExplicitExitRequested = true;
-            RemoveTrayIcon();
-            StopRuntimeServices();
-            Current.Exit();
+            _ = ExitApplicationAsync();
         }
 
-        private void PrepareForWindowsShutdown()
+        public async Task ExitApplicationAsync()
         {
-            if (_isWindowsShutdownPending)
+            if (_isShutdownInProgress)
             {
                 return;
             }
 
-            _isWindowsShutdownPending = true;
+            _isShutdownInProgress = true;
             _isExplicitExitRequested = true;
-            StopRuntimeServices();
+            RemoveTrayIcon();
+            await StopRuntimeServicesAsync();
+            Current.Exit();
         }
 
         private void OnMainWindowClosed(object sender, WindowEventArgs args)
@@ -499,7 +507,7 @@ namespace GerenciadorIcpBrasil
             if (_isExplicitExitRequested)
             {
                 RemoveTrayIcon();
-                StopRuntimeServices();
+                _ = StopRuntimeServicesAsync();
                 return;
             }
 
@@ -608,6 +616,7 @@ namespace GerenciadorIcpBrasil
             }
 
             _singleInstanceShowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, SingleInstanceShowEventName);
+            _installerShutdownEvent = new EventWaitHandle(false, EventResetMode.AutoReset, InstallerShutdownEventName);
             _singleInstanceListenerCts = new CancellationTokenSource();
             _singleInstanceListenerTask = Task.Run(() => ListenSingleInstanceSignalsAsync(_singleInstanceListenerCts.Token));
         }
@@ -618,10 +627,20 @@ namespace GerenciadorIcpBrasil
             {
                 try
                 {
-                    if (_singleInstanceShowEvent != null && _singleInstanceShowEvent.WaitOne(500))
+                    var waitHandles = new WaitHandle?[] { _singleInstanceShowEvent, _installerShutdownEvent }
+                        .Where(handle => handle != null)
+                        .Cast<WaitHandle>()
+                        .ToArray();
+                    var signaled = waitHandles.Length == 0 ? WaitHandle.WaitTimeout : WaitHandle.WaitAny(waitHandles, 500);
+                    if (signaled == 0)
                     {
                         var dispatcher = window?.DispatcherQueue;
                         _ = dispatcher?.TryEnqueue(ShowMainWindowFromTray);
+                    }
+                    else if (signaled == 1)
+                    {
+                        var dispatcher = window?.DispatcherQueue;
+                        _ = dispatcher?.TryEnqueue(() => _ = ExitApplicationAsync());
                     }
                 }
                 catch (ObjectDisposedException)
@@ -645,13 +664,14 @@ namespace GerenciadorIcpBrasil
             }
 
             _certificateBridgeService ??= new CertificateBridgeService(new BiometriaService());
+            ClientStatus = CertificateClientStatus.Starting;
 
             _leitorMonitorTimer = new DispatcherTimer();
             _leitorMonitorTimer.Interval = LeitorMonitorInterval;
-            _leitorMonitorTimer.Tick += async (_, _) => await EnsureLeitorCertificadoRunningAsync().ConfigureAwait(false);
+            _leitorMonitorTimer.Tick += (_, _) => _ = Task.Run(EnsureLeitorCertificadoRunningAsync);
             _leitorMonitorTimer.Start();
 
-            _ = EnsureLeitorCertificadoRunningAsync();
+            _ = Task.Run(EnsureLeitorCertificadoRunningAsync);
         }
 
         private void StopLeitorCertificadoMonitor()
@@ -679,21 +699,26 @@ namespace GerenciadorIcpBrasil
                 {
                     if (!TryStopLegacyCertificateClient())
                     {
+                        ClientStatus = CertificateClientStatus.Running;
                         return;
                     }
 
                     await Task.Delay(750).ConfigureAwait(false);
                     if (IsPortOpen(PortToCheck))
                     {
+                        ClientStatus = CertificateClientStatus.Running;
                         return;
                     }
                 }
 
+                ClientStatus = CertificateClientStatus.Starting;
                 _certificateBridgeService ??= new CertificateBridgeService(new BiometriaService());
                 await _certificateBridgeService.StartAsync().ConfigureAwait(false);
+                ClientStatus = CertificateClientStatus.Running;
             }
             catch (Exception ex)
             {
+                ClientStatus = CertificateClientStatus.Stopped;
                 LogError("EnsureLeitorCertificadoRunningAsync", ex);
             }
             finally
@@ -779,6 +804,11 @@ namespace GerenciadorIcpBrasil
 
         private void StopRuntimeServices()
         {
+            StopRuntimeServicesAsync().GetAwaiter().GetResult();
+        }
+
+        private async Task StopRuntimeServicesAsync()
+        {
             if (_isRuntimeStopping)
             {
                 return;
@@ -788,7 +818,10 @@ namespace GerenciadorIcpBrasil
             StopLeitorCertificadoMonitor();
             try
             {
-                _certificateBridgeService?.StopAsync().GetAwaiter().GetResult();
+                if (_certificateBridgeService != null)
+                {
+                    await _certificateBridgeService.StopAsync();
+                }
                 _certificateBridgeService = null;
             }
             catch (Exception ex)
@@ -807,6 +840,8 @@ namespace GerenciadorIcpBrasil
 
             _singleInstanceShowEvent?.Dispose();
             _singleInstanceShowEvent = null;
+            _installerShutdownEvent?.Dispose();
+            _installerShutdownEvent = null;
             _singleInstanceListenerCts?.Dispose();
             _singleInstanceListenerCts = null;
             _singleInstanceListenerTask = null;
