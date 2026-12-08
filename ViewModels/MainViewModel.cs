@@ -54,14 +54,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ModuleCatalogService catalogService,
         SettingsService settingsService,
         UsefulLinksCatalogService usefulLinksCatalogService,
-        string appDataRoot,
         DispatcherQueue? dispatcher = null)
     {
         _catalogService = catalogService;
         _settingsService = settingsService;
         _usefulLinksCatalogService = usefulLinksCatalogService;
         _dispatcher = dispatcher ?? DispatcherQueue.GetForCurrentThread();
-        _moduleSearch = new ModuleSearch(appDataRoot);
+        _moduleSearch = new ModuleSearch();
     }
 
     public ObservableCollection<ModuleItem> Modules { get; } = new();
@@ -668,12 +667,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 }
                 break;
         }
-    }
-
-    public string GetEditableSearchTermsPath()
-    {
-        _moduleSearch.EnsureAliasFile();
-        return _moduleSearch.AliasPath;
     }
 
     private void OnPropertyChanged([CallerMemberName] string? name = null)

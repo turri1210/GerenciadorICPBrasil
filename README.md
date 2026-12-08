@@ -46,7 +46,7 @@ O produto funciona sem esses componentes. Somente as funcionalidades dependentes
 
 A busca encontra títulos e descrições dos módulos, nomes dos programas, itens de auditoria, links úteis e rótulos das telas. Ignore diferenças de acento e de maiúsculas. Ex.: “java”, “biometric” ou “auditoria”.
 
-Em **Sobre → Editar termos de busca**, mantenha uma lista de palavras adicionais por módulo em %APPDATA%\Gerenciador ICP Brasil\termos-busca.json. Acrescente strings à lista desejada, por exemplo "jvm" em "installer-launcher", salve e faça uma nova busca. As palavras extras são locais e não substituem os nomes originais do programa.
+Termos adicionais ficam em `AdditionalTerms`, no arquivo `Services/ModuleSearch.cs`. Ajuste a lista do módulo correspondente e publique uma nova versão para distribuir a mudança.
 
 ## Atualizações
 

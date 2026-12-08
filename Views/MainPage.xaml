@@ -658,9 +658,6 @@
                                     Content="Buscar atualização"
                                     Click="OnCheckAppUpdateClick"
                                     IsEnabled="{Binding CanInteract}" />
-                            <Button Content="Editar termos de busca"
-                                    Click="OnEditSearchTermsClick"
-                                    ToolTipService.ToolTip="Abre a lista de termos adicionais no Bloco de Notas." />
                         </StackPanel>
 
                         <Border Padding="12"

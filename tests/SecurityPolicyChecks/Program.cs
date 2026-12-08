@@ -174,10 +174,9 @@ Check(failures, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData
     "O certificado empacotado não corresponde à raiz do Biometric.");
 BiometricTlsChecks.Run((valid, message) => Check(failures, valid, message));
 
-var searchFolder = Directory.CreateTempSubdirectory("icp-search-check-");
 using (var labels = File.OpenRead(Path.Combine(root, "Views", "MainPage.xaml")))
 {
-    var search = new GerenciadorIcpBrasil.Services.ModuleSearch(searchFolder.FullName, labels);
+    var search = new GerenciadorIcpBrasil.Services.ModuleSearch(labels);
     Check(failures, search.Prepare("java")("installer-launcher", ["Java Runtime (Desktop Oracle 64 bits)"]),
         "A busca não achou Java pelo nome do programa.");
     Check(failures, search.Prepare("BIOmétric")("biometric-license-status", []),
@@ -191,19 +190,11 @@ using (var labels = File.OpenRead(Path.Combine(root, "Views", "MainPage.xaml")))
     Check(failures, !search.Prepare("java")("config-auditoria", ["Sistema operacional"]),
         "O termo retornou módulo sem correspondência.");
     Check(failures, search.Prepare(" ")("sobre", []), "Uma busca vazia ocultou o módulo.");
-    search.EnsureAliasFile();
-    File.WriteAllText(search.AliasPath, """{"config-auditoria":["homologação interna"],"sobre":[null,7]}""");
-    search.EnsureAliasFile();
-    Check(failures, search.Prepare("HOMOLOGACAO interna")("config-auditoria", []),
-        "Termo personalizado não foi recarregado ou foi sobrescrito.");
-    Check(failures, !search.Prepare("homologacao interna")("sobre", []),
-        "Termo personalizado vazou para outro módulo.");
-    File.WriteAllText(search.AliasPath, "{ inválido");
-    Check(failures, search.Prepare("auditoria")("config-auditoria", []),
-        "JSON inválido impediu a busca padrão.");
-    File.Delete(search.AliasPath);
+    Check(failures, search.Prepare("JRE")("installer-launcher", []),
+        "A busca não encontrou o sinônimo incluído no aplicativo.");
+    Check(failures, !search.Prepare("JRE")("sobre", []),
+        "Sinônimo de instalação apareceu em outro módulo.");
 }
-searchFolder.Delete();
 
 if (failures.Count > 0)
 {

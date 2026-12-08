@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
 using System.Xml.Linq;
 
 namespace GerenciadorIcpBrasil.Services;
@@ -8,48 +7,26 @@ namespace GerenciadorIcpBrasil.Services;
 internal sealed class ModuleSearch
 {
     private const string ResourceName = "GerenciadorIcpBrasil.SearchLabels.xaml";
-    private const int MaxAliasFileBytes = 64 * 1024;
-
-    private const string OriginalTerms = """
-        {
-          "installer-launcher": ["JRE", "Oracle", "Biometric", "instaladores", "drivers"],
-          "config-auditoria": ["auditoria", "segurança", "estação de trabalho"],
-          "leitora-biometrica": ["biometric", "impressão digital", "scanner de digital"],
-          "biometric-license-status": ["biometric", "licenciamento biométrico"],
-          "links-uteis": ["sites", "portais"],
-          "sobre": ["atualização do programa", "versão instalada"]
-        }
-        """;
+    // Additional terms ship with the app. Update this list for the next release.
+    private static readonly IReadOnlyDictionary<string, string[]> AdditionalTerms =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["installer-launcher"] = ["JRE", "Oracle", "Biometric", "instaladores", "drivers"],
+        ["config-auditoria"] = ["auditoria", "segurança", "estação de trabalho"],
+        ["leitora-biometrica"] = ["biometric", "impressão digital", "scanner de digital"],
+        ["biometric-license-status"] = ["biometric", "licenciamento biométrico"],
+        ["links-uteis"] = ["sites", "portais"],
+        ["sobre"] = ["atualização do programa", "versão instalada"],
+    };
 
     private readonly IReadOnlyDictionary<string, string[]> _labels;
-    private readonly IReadOnlyDictionary<string, string[]> _defaults = ReadAliases(OriginalTerms);
 
-    public ModuleSearch(string appDataRoot, Stream? labelStream = null)
+    public ModuleSearch(Stream? labelStream = null)
     {
-        AliasPath = Path.Combine(appDataRoot, "termos-busca.json");
         using var packaged = labelStream is null
             ? typeof(ModuleSearch).Assembly.GetManifestResourceStream(ResourceName)
             : null;
         _labels = ReadLabels(labelStream ?? packaged);
-    }
-
-    public string AliasPath { get; }
-
-    public void EnsureAliasFile()
-    {
-        if (File.Exists(AliasPath))
-            return;
-        Directory.CreateDirectory(Path.GetDirectoryName(AliasPath)!);
-        try
-        {
-            using var file = new FileStream(AliasPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-            using var writer = new StreamWriter(file);
-            writer.WriteLine(OriginalTerms);
-        }
-        catch (IOException) when (File.Exists(AliasPath))
-        {
-            // An editor or another application window created it first. Do not overwrite it.
-        }
     }
 
     public Func<string, IEnumerable<string?>, bool> Prepare(string? query)
@@ -58,56 +35,13 @@ internal sealed class ModuleSearch
         if (words.Length == 0)
             return (_, _) => true;
 
-        var custom = LoadCustomAliases();
         return (id, moduleText) =>
         {
             var fields = moduleText.Append(id).Concat(_labels.GetValueOrDefault(id) ?? [])
-                .Concat(_defaults.GetValueOrDefault(id) ?? []).Concat(custom.GetValueOrDefault(id) ?? [])
+                .Concat(AdditionalTerms.GetValueOrDefault(id) ?? [])
                 .Select(Normalize).ToArray();
             return words.All(word => fields.Any(field => field.Contains(word, StringComparison.Ordinal)));
         };
-    }
-
-    private IReadOnlyDictionary<string, string[]> LoadCustomAliases()
-    {
-        try
-        {
-            using var file = File.Open(AliasPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (file.Length > MaxAliasFileBytes)
-                return ReadAliases(null);
-            // Bounded read even if an editor changes the file while it is open.
-            var bytes = new byte[MaxAliasFileBytes + 1];
-            var count = file.ReadAtLeast(bytes, bytes.Length, false);
-            if (count > MaxAliasFileBytes)
-                return ReadAliases(null);
-            return ReadAliases(Encoding.UTF8.GetString(bytes, 0, count).TrimStart('\uFEFF'));
-        }
-        catch (IOException) { return ReadAliases(null); }
-        catch (UnauthorizedAccessException) { return ReadAliases(null); }
-    }
-
-    private static IReadOnlyDictionary<string, string[]> ReadAliases(string? json)
-    {
-        var result = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (json is null)
-            return result;
-        try
-        {
-            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 4 });
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
-                return result;
-            foreach (var property in doc.RootElement.EnumerateObject().Take(64))
-            {
-                if (property.Value.ValueKind != JsonValueKind.Array)
-                    continue;
-                result[property.Name] = property.Value.EnumerateArray().Take(64)
-                    .Where(item => item.ValueKind == JsonValueKind.String)
-                    .Select(item => item.GetString()!.Trim())
-                    .Where(text => text.Length is > 0 and <= 120).ToArray();
-            }
-        }
-        catch (JsonException) { /* Keep the built-in names when a personal file is malformed. */ }
-        return result;
     }
 
     private static IReadOnlyDictionary<string, string[]> ReadLabels(Stream? stream)
