@@ -291,10 +291,8 @@ public sealed partial class MainPage : Page
             if (applyResult.Success)
             {
                 _viewModel.StatusText = applyResult.Message;
-                if (Application.Current is App app)
-                {
-                    await app.ExitApplicationAsync();
-                }
+                // The verified installer requests shutdown once it is ready; keep the app
+                // available if the user dismisses Windows elevation before that point.
                 return;
             }
 

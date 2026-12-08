@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,6 +12,9 @@ public sealed class AppUpdateService
     {
         PropertyNameCaseInsensitive = true,
     };
+
+    private Process? _updateCoordinator;
+    private int _startingUpdate;
 
     public string CurrentVersion => typeof(App).Assembly.GetName().Version?.ToString() ?? "0.0.0";
 
@@ -138,14 +140,29 @@ public sealed class AppUpdateService
             return AppUpdateApplyResult.Fail("A URL da atualização não foi informada.");
         }
 
-        ValidateDownloadUri(update.DownloadUrl);
+        if (!TryGetReleaseVersion("v" + update.LatestVersion, out _))
+        {
+            return AppUpdateApplyResult.Fail("A versão da atualização é inválida.");
+        }
 
-        var tempRoot = Path.Combine(Path.GetTempPath(), "gerenciador-icp-brasil", "app-update", update.LatestVersion);
-        var installerPath = Path.Combine(tempRoot, $"GerenciadorICPBrasilSetup-{update.LatestVersion}.exe");
-        Directory.CreateDirectory(tempRoot);
+        if (System.Threading.Interlocked.Exchange(ref _startingUpdate, 1) != 0)
+        {
+            return AppUpdateApplyResult.Fail("Uma atualização já está sendo preparada.");
+        }
 
         try
         {
+            if (_updateCoordinator is { HasExited: false })
+            {
+                return AppUpdateApplyResult.Fail("Uma atualização já está em andamento.");
+            }
+
+            _updateCoordinator?.Dispose();
+            _updateCoordinator = null;
+            ValidateDownloadUri(update.DownloadUrl);
+            var tempRoot = Directory.CreateTempSubdirectory("gerenciador-icp-update-").FullName;
+            var installerPath = Path.Combine(tempRoot, $"GerenciadorICPBrasilSetup-{update.LatestVersion}.exe");
+
             using (var http = CreateGitHubClient(TimeSpan.FromMinutes(10)))
             {
                 http.DefaultRequestHeaders.Accept.Clear();
@@ -162,7 +179,7 @@ public sealed class AppUpdateService
                 }
 
                 await using var networkStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-                await using var fileStream = new FileStream(installerPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                await using var fileStream = new FileStream(installerPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                 await networkStream.CopyToAsync(fileStream).ConfigureAwait(false);
             }
 
@@ -176,28 +193,37 @@ public sealed class AppUpdateService
             AuthenticodeVerifier.VerifyOfficialRelease(installerPath);
             VerifyInstallerProduct(installerPath, update.LatestVersion);
 
-            var started = Process.Start(new ProcessStartInfo
-            {
-                FileName = installerPath,
-                UseShellExecute = true,
-                Verb = "runas",
-                WorkingDirectory = tempRoot
-            });
+            // The coordinator runs from the temporary directory so it survives the app shutdown.
+            var coordinatorSource = Path.Combine(AppContext.BaseDirectory, "Helpers", "UpdateCoordinator", "UpdateCoordinator.exe");
+            var coordinatorPath = Path.Combine(tempRoot, "UpdateCoordinator.exe");
+            File.Copy(coordinatorSource, coordinatorPath, overwrite: false);
+            using var coordinatorLock = new FileStream(coordinatorPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            AuthenticodeVerifier.VerifyOfficialRelease(coordinatorPath);
 
-            if (started == null)
+            var startInfo = new ProcessStartInfo
             {
-                return AppUpdateApplyResult.Fail("Falha ao iniciar o instalador da nova versão.");
+                FileName = coordinatorPath,
+                WorkingDirectory = tempRoot,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            startInfo.ArgumentList.Add(update.LatestVersion);
+            startInfo.ArgumentList.Add(update.Sha256);
+            _updateCoordinator = Process.Start(startInfo);
+            if (_updateCoordinator is null)
+            {
+                return AppUpdateApplyResult.Fail("Falha ao iniciar o coordenador da atualização.");
             }
 
-            return AppUpdateApplyResult.Ok("Instalador iniciado. O aplicativo será fechado para continuar a atualização.");
-        }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            return AppUpdateApplyResult.Fail("Atualização cancelada pelo usuário (UAC).");
+            return AppUpdateApplyResult.Ok("Atualização iniciada. O instalador fechará o aplicativo quando necessário.");
         }
         catch (Exception ex)
         {
             return AppUpdateApplyResult.Fail($"Falha ao baixar ou executar o instalador: {ex.Message}");
+        }
+        finally
+        {
+            System.Threading.Volatile.Write(ref _startingUpdate, 0);
         }
     }
 

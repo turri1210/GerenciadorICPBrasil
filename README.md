@@ -44,6 +44,8 @@ O produto funciona sem esses componentes. Somente as funcionalidades dependentes
 
 ## Atualizações
 
+Ao confirmar **Atualizar agora**, o Gerenciador tenta a instalação silenciosa primeiro, sem reiniciar o Windows. O pedido de elevação do Windows (UAC) continua valendo. Se o instalador informar que não pode continuar antes de instalar (por exemplo, não conseguiu fechar o Gerenciador), o mesmo pacote verificado é aberto uma única vez em modo interativo. Cancelamento, reinício pendente e falhas que podem ter alterado a instalação não disparam outra tentativa automática.
+
 O Gerenciador ICP Brasil não baixa pacotes de funcionalidades nem mantém versões independentes. Qualquer alteração é publicada como uma nova versão completa do instalador. O atualizador consulta as releases públicas do GitHub, exige digest SHA-256 válido, assinatura Authenticode do certificado Rede ICP Brasil específico e metadados de produto antes da execução. Por ser autoassinado, o certificado pode continuar gerando avisos do Windows. A versão 1.2.13 instalada exige SignPath no domínio oficial e não pode migrar para esta linha apenas com uma alteração no manifesto.
 
 ## Privacidade

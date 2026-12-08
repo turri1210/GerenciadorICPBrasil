@@ -143,6 +143,28 @@ Check(failures, updateService.Contains("using var executionLock", StringComparis
 Check(failures, !ciWorkflow.Contains("uses: actions/checkout@v", StringComparison.Ordinal) && !ciWorkflow.Contains("uses: actions/setup-dotnet@v", StringComparison.Ordinal), "O CI usa ações referenciadas por tags mutáveis.");
 Check(failures, !releaseWorkflow.Contains("uses: actions/checkout@v", StringComparison.Ordinal) && !releaseWorkflow.Contains("uses: actions/setup-dotnet@v", StringComparison.Ordinal) && !releaseWorkflow.Contains("uses: actions/upload-artifact@v", StringComparison.Ordinal) && !releaseWorkflow.Contains("uses: signpath/github-action-submit-signing-request@v", StringComparison.Ordinal), "A release usa ações referenciadas por tags mutáveis.");
 
+foreach (var code in new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 1223, 3010, -1 })
+{
+    var attempts = new List<bool>();
+    var exit = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Run(silent =>
+    {
+        attempts.Add(silent);
+        return silent ? code : 0;
+    });
+    Check(failures, attempts.SequenceEqual(code == 7 ? new[] { true, false } : new[] { true }),
+        $"Sequência de instalação inesperada para código {code}.");
+    Check(failures, exit == (code == 7 ? 0 : code), $"Código final incorreto para {code}.");
+}
+var repeatCount = 0;
+var repeatExit = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Run(_ => { repeatCount++; return 7; });
+Check(failures, repeatCount == 2 && repeatExit == 7, "A instalação interativa tentou repetir indefinidamente.");
+var requiredSilentSwitches = new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/SP-", "/NORESTART", "/LOG", "/RESTARTEXITCODE=3010" };
+var silentSwitches = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Arguments(true).Split(' ');
+var interactiveSwitches = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Arguments(false).Split(' ');
+Check(failures, requiredSilentSwitches.All(silentSwitches.Contains), "Parâmetros silenciosos incompletos.");
+Check(failures, interactiveSwitches.SequenceEqual(new[] { "/NORESTART", "/LOG", "/RESTARTEXITCODE=3010" }),
+    "A alternativa não pode ocultar a interface ou reiniciar o Windows.");
+
 if (failures.Count > 0)
 {
     Console.Error.WriteLine("Falha nas verificações de segurança:");
