@@ -167,6 +167,13 @@ Check(failures, requiredSilentSwitches.All(silentSwitches.Contains), "Parâmetro
 Check(failures, interactiveSwitches.SequenceEqual(new[] { "/NORESTART", "/LOG", "/RESTARTEXITCODE=3010" }),
     "A alternativa não pode ocultar a interface ou reiniciar o Windows.");
 
+var certPath = Path.Combine(root, "Assets", "ac-desenvolvimento-certisign.cer");
+var certBytes = File.ReadAllBytes(certPath);
+Check(failures, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(certBytes)) ==
+    "40C48D84FB0DF9D1C0C0D9B150DF4DD781AE5DB4D6EE56FEA8BD76FFF2AA6815",
+    "O certificado empacotado não corresponde à raiz do Biometric.");
+BiometricTlsChecks.Run((valid, message) => Check(failures, valid, message));
+
 var searchFolder = Directory.CreateTempSubdirectory("icp-search-check-");
 using (var labels = File.OpenRead(Path.Combine(root, "Views", "MainPage.xaml")))
 {

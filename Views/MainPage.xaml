@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <Page
     x:Class="GerenciadorIcpBrasil.Views.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -582,6 +582,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <Expander IsExpanded="{Binding IsBiometricDetailsExpanded, Mode=TwoWay}"
@@ -622,6 +623,10 @@
                                             Click="OnBiometricLicenseRestoreClick"
                                             IsEnabled="{Binding CanRestoreBiometricLicenseBackup}" />
                                 </StackPanel>
+                                <Button Grid.Row="2"
+                                        Content="Corrigir certificado do Biometric"
+                                        Click="OnBiometricCertificateRepairClick"
+                                        AutomationProperties.HelpText="Verifica o aviso de certificado não seguro e oferece a correção para o usuário atual." />
                         </Grid>
                         </StackPanel>
                 </ScrollViewer>

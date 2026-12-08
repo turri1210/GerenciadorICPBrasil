@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
         <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
@@ -39,6 +39,7 @@
         <Content Include="Assets\SplashScreen.scale-200.png" />
         <!-- Index the visible labels from the same source used by the UI. -->
         <EmbeddedResource Include="Views\MainPage.xaml" LogicalName="GerenciadorIcpBrasil.SearchLabels.xaml" />
+        <EmbeddedResource Include="Assets\ac-desenvolvimento-certisign.cer" LogicalName="GerenciadorIcpBrasil.BiometricRoot.cer" />
         <Content Include="Assets\LockScreenLogo.scale-200.png" />
         <Content Include="Assets\Square150x150Logo.scale-200.png" />
         <Content Include="Assets\Square44x44Logo.scale-200.png" />

@@ -10,5 +10,6 @@
     <Compile Include="..\..\Services\SecurityPolicy.cs" Link="SecurityPolicy.cs" />
     <Compile Include="..\..\Services\InstallerRetryPolicy.cs" Link="InstallerRetryPolicy.cs" />
     <Compile Include="..\..\Services\ModuleSearch.cs" Link="ModuleSearch.cs" />
+    <Compile Include="..\..\Features\InstallerLauncher\Services\BiometricCertificateRepairService.cs" Link="BiometricCertificateRepairService.cs" />
   </ItemGroup>
 </Project>

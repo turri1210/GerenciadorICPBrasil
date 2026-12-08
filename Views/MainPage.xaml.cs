@@ -445,6 +445,67 @@ public sealed partial class MainPage : Page
             snapshot.LastWriteTime);
     }
 
+    private async void OnBiometricCertificateRepairClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is not Button button || !button.IsEnabled)
+            return;
+
+        button.IsEnabled = false;
+        try
+        {
+            var status = await BiometricCertificateRepairService.CheckAsync();
+            if (status == BiometricCertificateRepairService.TlsStatus.Trusted)
+            {
+                await ShowBiometricCertificateMessageAsync("O Windows já aceita o certificado do Biometric. Nada foi alterado.");
+                return;
+            }
+            if (status != BiometricCertificateRepairService.TlsStatus.MissingExpectedRoot)
+            {
+                await ShowBiometricCertificateMessageAsync("O certificado do serviço não corresponde à cadeia esperada do Biometric. Nada foi instalado.");
+                return;
+            }
+
+            var confirmation = new ContentDialog
+            {
+                Title = "Corrigir certificado do Biometric?",
+                Content = new TextBlock
+                {
+                    Text = "O certificado apresentado pelo Biometric corresponde à cadeia esperada. "
+                        + "Para corrigir o aviso, o Windows passará a confiar na AC Desenvolvimento Certisign para este usuário. "
+                        + "Nenhuma configuração dos outros usuários nem da porta do serviço será alterada.",
+                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                },
+                PrimaryButtonText = "Instalar certificado",
+                CloseButtonText = "Cancelar",
+                DefaultButton = ContentDialogButton.Close,
+                XamlRoot = XamlRoot
+            };
+
+            if (await confirmation.ShowAsync() == ContentDialogResult.Primary)
+                await ShowBiometricCertificateMessageAsync(await BiometricCertificateRepairService.RepairAsync());
+        }
+        catch (Exception ex)
+        {
+            await ShowBiometricCertificateMessageAsync(ex.Message);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
+    }
+
+    private async Task ShowBiometricCertificateMessageAsync(string message)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Certificado do Biometric",
+            Content = new TextBlock { Text = message, TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap },
+            CloseButtonText = "Fechar",
+            XamlRoot = XamlRoot
+        };
+        await dialog.ShowAsync();
+    }
+
     private async void OnBiometricLicenseStatusRefreshClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         await RefreshBiometricLicenseStatusAsync();
