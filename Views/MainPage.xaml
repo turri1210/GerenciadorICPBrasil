@@ -623,10 +623,17 @@
                                             Click="OnBiometricLicenseRestoreClick"
                                             IsEnabled="{Binding CanRestoreBiometricLicenseBackup}" />
                                 </StackPanel>
-                                <Button Grid.Row="2"
-                                        Content="Corrigir certificado do Biometric"
-                                        Click="OnBiometricCertificateRepairClick"
-                                        AutomationProperties.HelpText="Verifica o aviso de certificado não seguro e oferece a correção para o usuário atual." />
+                                <StackPanel Grid.Row="2" Spacing="6">
+                                    <TextBlock x:Name="BiometricCertificateStatus"
+                                               Foreground="{ThemeResource TextFillColorSecondary}"
+                                               TextWrapping="WrapWholeWords"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                    <Button x:Name="BiometricCertificateRepairButton"
+                                            Content="Corrigir certificado do Biometric"
+                                            Visibility="Collapsed"
+                                            Click="OnBiometricCertificateRepairClick"
+                                            AutomationProperties.HelpText="Verifica o aviso de certificado não seguro e oferece a correção para o usuário atual." />
+                                </StackPanel>
                         </Grid>
                         </StackPanel>
                 </ScrollViewer>

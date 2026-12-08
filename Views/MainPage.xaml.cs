@@ -445,23 +445,57 @@ public sealed partial class MainPage : Page
             snapshot.LastWriteTime);
     }
 
+    private const string BiometricCertificateCorrectedText = "Certificado do Biometric Corrigido";
+    private const string BiometricCertificateRepairText = "Corrigir certificado do Biometric";
+    private bool _biometricCertificateCheckedOnOpen;
+
+    internal async Task CheckBiometricCertificateOnOpenAsync()
+    {
+        if (_biometricCertificateCheckedOnOpen)
+            return;
+
+        _biometricCertificateCheckedOnOpen = true;
+        BiometricCertificateStatus.Text = "Verificando o certificado do Biometric…";
+        try
+        {
+            var message = await Task.Run(BiometricCertificateRepairService.RepairAsync);
+            ShowBiometricCertificateStatus(corrected: true, message);
+        }
+        catch (Exception ex)
+        {
+            ShowBiometricCertificateStatus(corrected: false, ex.Message);
+        }
+    }
+
+    private void ShowBiometricCertificateStatus(bool corrected, string message)
+    {
+        BiometricCertificateStatus.Text = message;
+        BiometricCertificateRepairButton.Content = corrected
+            ? BiometricCertificateCorrectedText
+            : BiometricCertificateRepairText;
+        BiometricCertificateRepairButton.IsEnabled = !corrected;
+        BiometricCertificateRepairButton.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+    }
+
     private async void OnBiometricCertificateRepairClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         if (sender is not Button button || !button.IsEnabled)
             return;
 
         button.IsEnabled = false;
+        var corrected = false;
         try
         {
             var status = await BiometricCertificateRepairService.CheckAsync();
             if (status == BiometricCertificateRepairService.TlsStatus.Trusted)
             {
-                await ShowBiometricCertificateMessageAsync("O Windows já aceita o certificado do Biometric. Nada foi alterado.");
+                corrected = true;
+                ShowBiometricCertificateStatus(corrected, "O Windows já aceita o certificado do Biometric. Nada foi alterado.");
                 return;
             }
             if (status != BiometricCertificateRepairService.TlsStatus.MissingExpectedRoot)
             {
-                await ShowBiometricCertificateMessageAsync("O certificado do serviço não corresponde à cadeia esperada do Biometric. Nada foi instalado.");
+                ShowBiometricCertificateStatus(corrected: false, "O certificado do serviço não corresponde à cadeia esperada do Biometric. Nada foi instalado.");
                 return;
             }
 
@@ -482,28 +516,20 @@ public sealed partial class MainPage : Page
             };
 
             if (await confirmation.ShowAsync() == ContentDialogResult.Primary)
-                await ShowBiometricCertificateMessageAsync(await BiometricCertificateRepairService.RepairAsync());
+            {
+                var message = await Task.Run(BiometricCertificateRepairService.RepairAsync);
+                corrected = true;
+                ShowBiometricCertificateStatus(corrected, message);
+            }
         }
         catch (Exception ex)
         {
-            await ShowBiometricCertificateMessageAsync(ex.Message);
+            ShowBiometricCertificateStatus(corrected: false, ex.Message);
         }
         finally
         {
-            button.IsEnabled = true;
+            button.IsEnabled = !corrected;
         }
-    }
-
-    private async Task ShowBiometricCertificateMessageAsync(string message)
-    {
-        var dialog = new ContentDialog
-        {
-            Title = "Certificado do Biometric",
-            Content = new TextBlock { Text = message, TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap },
-            CloseButtonText = "Fechar",
-            XamlRoot = XamlRoot
-        };
-        await dialog.ShowAsync();
     }
 
     private async void OnBiometricLicenseStatusRefreshClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
