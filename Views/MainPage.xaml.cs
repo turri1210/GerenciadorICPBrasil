@@ -271,19 +271,13 @@ public sealed partial class MainPage : Page
                 return;
             }
 
-            var details = string.IsNullOrWhiteSpace(check.Notes)
-                ? string.Empty
-                : $"\nNotas: {check.Notes}";
-            var published = string.IsNullOrWhiteSpace(check.PublishedAt)
-                ? string.Empty
-                : $"\nPublicada em: {check.PublishedAt}";
-
             var dialog = new ContentDialog
             {
-                Title = "Atualização disponível",
-                Content = $"Versão atual: {check.CurrentVersion}\nNova versão: {check.LatestVersion}{published}{details}\nFonte: {check.Source}\n\nDeseja atualizar agora?",
+                Title = "Uma nova versão está disponível",
+                Content = CreateUpdateDialogContent(check),
                 PrimaryButtonText = "Atualizar agora",
                 CloseButtonText = "Depois",
+                DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
             };
 
@@ -310,6 +304,81 @@ public sealed partial class MainPage : Page
         {
             await ShowMessageAsync($"Falha ao verificar atualizacao: {ex.Message}", "Atualizacao do aplicativo");
         }
+    }
+
+    private static UIElement CreateUpdateDialogContent(AppUpdateCheckResult check)
+    {
+        var content = new StackPanel { Spacing = 16, MaxWidth = 520 };
+        content.Children.Add(new TextBlock
+        {
+            Text = $"Versão {check.LatestVersion}",
+            FontSize = 20,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+        });
+
+        var versionInfo = new StackPanel { Spacing = 4 };
+        versionInfo.Children.Add(CreateUpdateMetadata("Versão instalada", check.CurrentVersion));
+        if (DateTimeOffset.TryParse(check.PublishedAt, out var publishedAt))
+        {
+            versionInfo.Children.Add(CreateUpdateMetadata("Disponibilizada em", publishedAt.ToLocalTime().ToString("dd/MM/yyyy 'às' HH:mm")));
+        }
+        content.Children.Add(versionInfo);
+
+        var notes = FormatReleaseNotes(check.Notes);
+        if (notes.Count > 0)
+        {
+            var notesPanel = new StackPanel { Spacing = 6 };
+            notesPanel.Children.Add(new TextBlock { Text = "Novidades", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            foreach (var note in notes)
+            {
+                notesPanel.Children.Add(new TextBlock
+                {
+                    Text = $"•  {note}",
+                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                });
+            }
+            content.Children.Add(notesPanel);
+        }
+
+        content.Children.Add(new TextBlock
+        {
+            Text = "Deseja instalar esta atualização agora?",
+            Margin = new Thickness(0, 4, 0, 0),
+            TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+        });
+        return content;
+    }
+
+    private static TextBlock CreateUpdateMetadata(string label, string value)
+        => new()
+        {
+            Text = $"{label}: {value}",
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            IsTextSelectionEnabled = true,
+        };
+
+    private static List<string> FormatReleaseNotes(string? markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown)) return new List<string>();
+
+        var notes = new List<string>();
+        foreach (var rawLine in markdown.Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n'))
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
+
+            line = System.Text.RegularExpressions.Regex.Replace(line, "\\[([^\\]]+)\\]\\((https?://[^ )]+)\\)", "$1");
+            line = System.Text.RegularExpressions.Regex.Replace(line, "https?://\\S+", string.Empty).Trim();
+            line = line.TrimStart('*', '-', '+', ' ', '\t').Trim();
+            line = line.Replace("**", string.Empty, StringComparison.Ordinal)
+                .Replace("__", string.Empty, StringComparison.Ordinal)
+                .Replace("`", string.Empty, StringComparison.Ordinal)
+                .Trim();
+            if (line.Length > 0) notes.Add(line);
+            if (notes.Count == 8) break;
+        }
+        return notes;
     }
 
     private async Task<string?> PickManualInstallerFolderAsync(CancellationToken cancellationToken)
