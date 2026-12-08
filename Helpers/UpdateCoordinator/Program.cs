@@ -11,9 +11,10 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        if (args.Length != 2 || !Version.TryParse(args[0], out var version) ||
+        if (args.Length != 3 || !Version.TryParse(args[0], out var version) ||
             version.Build < 0 || version.Revision >= 0 || version.ToString() != args[0] ||
-            args[1].Length != 64 || !args[1].All(Uri.IsHexDigit))
+            args[1].Length != 64 || !args[1].All(Uri.IsHexDigit) ||
+            !Path.IsPathFullyQualified(args[2]))
             return 1;
 
         var installerPath = Path.Combine(AppContext.BaseDirectory, $"GerenciadorICPBrasilSetup-{version}.exe");
@@ -29,7 +30,9 @@ internal static class Program
                     args[0], StringComparison.Ordinal))
                 throw new InvalidOperationException("A versão do instalador não corresponde à atualização.");
 
-            var code = InstallerRetryPolicy.Run(silent => RunInstaller(installerPath, silent));
+            var code = InstallerRetryPolicy.Run(
+                silent => RunInstaller(installerPath, silent),
+                () => ReopenUpdatedApp(args[2], version));
             if (code is InstallerRetryPolicy.RestartRequired or 8)
                 Show(code == 8
                     ? "O instalador não pôde continuar. Reinicie o Windows quando puder e tente novamente."
@@ -42,6 +45,33 @@ internal static class Program
         {
             Show($"Não foi possível concluir a atualização: {ex.Message}", 0x10);
             return 1;
+        }
+    }
+
+    private static void ReopenUpdatedApp(string appDirectory, Version expectedVersion)
+    {
+        try
+        {
+            var appPath = Path.Combine(appDirectory, "GerenciadorIcpBrasil.exe");
+            using var launchLock = new FileStream(appPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            AuthenticodeVerifier.VerifyOfficialRelease(appPath);
+
+            var info = FileVersionInfo.GetVersionInfo(appPath);
+            if (new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart) !=
+                new Version(expectedVersion.Major, expectedVersion.Minor, expectedVersion.Build, 0))
+                throw new InvalidOperationException("A versão instalada não corresponde à atualização esperada.");
+
+            // Start with the coordinator's existing user token, not the elevated installer's.
+            using var app = Process.Start(new ProcessStartInfo
+            {
+                FileName = appPath,
+                WorkingDirectory = appDirectory,
+                UseShellExecute = false
+            }) ?? throw new InvalidOperationException("O Windows não iniciou o aplicativo.");
+        }
+        catch (Exception ex)
+        {
+            Show($"A atualização foi concluída, mas o Gerenciador não pôde ser reaberto automaticamente. Abra-o pelo menu Iniciar.\n\n{ex.Message}", 0x30);
         }
     }
 

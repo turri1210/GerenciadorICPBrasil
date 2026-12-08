@@ -15,9 +15,12 @@ internal static class InstallerRetryPolicy
     // Do not relaunch after cancellation, a required reboot, or a potentially partial install.
     public static bool ShouldOpenInteractive(int silentExitCode) => silentExitCode == 7;
 
-    public static int Run(Func<bool, int> launch)
+    public static int Run(Func<bool, int> launch, Action onSilentSuccess)
     {
         var silentExitCode = launch(true);
+        if (silentExitCode == 0)
+            onSilentSuccess();
+
         return ShouldOpenInteractive(silentExitCode) ? launch(false) : silentExitCode;
     }
 }

@@ -209,6 +209,7 @@ public sealed class AppUpdateService
             };
             startInfo.ArgumentList.Add(update.LatestVersion);
             startInfo.ArgumentList.Add(update.Sha256);
+            startInfo.ArgumentList.Add(Path.GetFullPath(AppContext.BaseDirectory));
             _updateCoordinator = Process.Start(startInfo);
             if (_updateCoordinator is null)
             {

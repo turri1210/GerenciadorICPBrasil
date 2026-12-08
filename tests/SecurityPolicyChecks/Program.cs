@@ -146,17 +146,19 @@ Check(failures, !releaseWorkflow.Contains("uses: actions/checkout@v", StringComp
 foreach (var code in new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 1223, 3010, -1 })
 {
     var attempts = new List<bool>();
+    var reopens = 0;
     var exit = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Run(silent =>
     {
         attempts.Add(silent);
         return silent ? code : 0;
-    });
+    }, () => reopens++);
     Check(failures, attempts.SequenceEqual(code == 7 ? new[] { true, false } : new[] { true }),
         $"Sequência de instalação inesperada para código {code}.");
+    Check(failures, reopens == (code == 0 ? 1 : 0), $"Reabertura inesperada para código {code}.");
     Check(failures, exit == (code == 7 ? 0 : code), $"Código final incorreto para {code}.");
 }
 var repeatCount = 0;
-var repeatExit = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Run(_ => { repeatCount++; return 7; });
+var repeatExit = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Run(_ => { repeatCount++; return 7; }, () => throw new InvalidOperationException("Reabertura após falha."));
 Check(failures, repeatCount == 2 && repeatExit == 7, "A instalação interativa tentou repetir indefinidamente.");
 var requiredSilentSwitches = new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/SP-", "/NORESTART", "/LOG", "/RESTARTEXITCODE=3010" };
 var silentSwitches = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Arguments(true).Split(' ');
