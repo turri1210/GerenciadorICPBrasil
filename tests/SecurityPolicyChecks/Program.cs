@@ -196,6 +196,22 @@ using (var labels = File.OpenRead(Path.Combine(root, "Views", "MainPage.xaml")))
         "Sinônimo de instalação apareceu em outro módulo.");
 }
 
+var home = new GerenciadorIcpBrasil.ViewModels.HomeStatusViewModel();
+var loadingTransitions = 0;
+home.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(home.IsLoading)) loadingTransitions++; };
+Check(failures, home.IsLoading, "A tela inicial deve começar carregando o status.");
+home.ReportPrograms(installed: 2, updates: 1, notDetected: 1, unavailable: 1);
+Check(failures, home.IsLoading && home.Programs.Contains("2 de 3") && home.Programs.Contains("1 sem verificação"),
+    "Uma falha de detecção não pode entrar na contagem de programas ausentes.");
+home.ReportLicense(null);
+Check(failures, home.IsLoading && home.License == GerenciadorIcpBrasil.ViewModels.HomeStatusViewModel.Unavailable,
+    "Falha de leitura da licença deve ser diferente de não detectada.");
+home.ReportCertificate("Confiável no Windows");
+Check(failures, !home.IsLoading && loadingTransitions == 1, "A tela deve concluir após os três resultados.");
+home.ReportLicense(false, hasBackup: true);
+Check(failures, home.License == "Não detectada · backup disponível" && loadingTransitions == 1,
+    "Uma atualização da licença não precisa reabrir o carregamento inicial.");
+
 if (failures.Count > 0)
 {
     Console.Error.WriteLine("Falha nas verificações de segurança:");

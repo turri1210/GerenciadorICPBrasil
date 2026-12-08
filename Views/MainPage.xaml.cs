@@ -25,6 +25,7 @@ public sealed partial class MainPage : Page
     private readonly AuditService _auditService;
     private readonly BiometricLicenseBackupService _biometricLicenseBackupService;
     private readonly DispatcherTimer _leitorRuntimeStatusTimer;
+    private Task<BiometricLicenseBackupService.LicenseStatusSnapshot>? _startupLicenseTask;
 
     public MainPage()
     {
@@ -77,6 +78,8 @@ public sealed partial class MainPage : Page
         catch (Exception ex)
         {
             _viewModel.StatusText = $"Erro: {ex.Message}";
+            _viewModel.HomeStatus.ReportPrograms(0, 0, 0, 0);
+            _viewModel.HomeStatus.ReportLicense(null);
         }
     }
 
@@ -88,14 +91,54 @@ public sealed partial class MainPage : Page
             _leitorRuntimeStatusTimer.Start();
             _configAuditoriaUiService ??= new ConfigAuditoriaUiService(() => XamlRoot, () => ConfigAuditoriaPanel);
             _viewModel.InitializeConfigAuditoria(_configAuditoriaUiService);
-            await _viewModel.RefreshInstallerStatesAsync();
-            await RefreshBiometricLicenseStatusAsync();
-            await CheckAppUpdateAsync(silentIfUpToDate: true);
         }
         catch (Exception ex)
         {
             _viewModel.StatusText = $"Falha ao concluir verificações iniciais: {ex.Message}";
         }
+        // These are the same startup checks; the Home only reads their results.
+        try
+        {
+            await _viewModel.RefreshInstallerStatesAsync();
+            var items = _viewModel.InstallerLauncher?.Groups
+                .SelectMany(group => group.Items)
+                .Where(item => !item.IsBrowserExtensionItem)
+                .ToArray() ?? [];
+            var checkedItems = items.Where(item => item.IsStateLoaded && !item.HasStateCheckFailed).ToArray();
+            _viewModel.HomeStatus.ReportPrograms(
+                checkedItems.Count(item => item.IsInstalled),
+                checkedItems.Count(item => item.IsInstalled && !item.IsUpToDate),
+                checkedItems.Count(item => !item.IsInstalled),
+                items.Length - checkedItems.Length);
+        }
+        catch (Exception)
+        {
+            _viewModel.HomeStatus.ReportPrograms(0, 0, 0, 0);
+        }
+
+        try
+        {
+            ApplyBiometricLicenseSnapshot(await GetStartupLicenseSnapshotAsync());
+        }
+        catch (Exception)
+        {
+            _viewModel.HomeStatus.ReportLicense(null);
+        }
+
+        await CheckAppUpdateAsync(silentIfUpToDate: true);
+    }
+
+    private void OnHomeModuleClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string id })
+            return;
+        var selected = _viewModel.Modules.FirstOrDefault(module => module.Id == id);
+        if (selected is null)
+            return;
+
+        SearchBox.Text = string.Empty;
+        _viewModel.SearchQuery = string.Empty;
+        _viewModel.SelectedModule = selected;
     }
 
     private void ConfigureTitleBar()
@@ -416,9 +459,16 @@ public sealed partial class MainPage : Page
         return folder?.Path;
     }
 
+    private Task<BiometricLicenseBackupService.LicenseStatusSnapshot> GetStartupLicenseSnapshotAsync()
+        => _startupLicenseTask ??= Task.Run(_biometricLicenseBackupService.GetStatusSnapshot);
+
     private async Task RefreshBiometricLicenseStatusAsync(string? message = null)
+        => ApplyBiometricLicenseSnapshot(await Task.Run(_biometricLicenseBackupService.GetStatusSnapshot), message);
+
+    private void ApplyBiometricLicenseSnapshot(BiometricLicenseBackupService.LicenseStatusSnapshot snapshot,
+        string? message = null)
     {
-        var snapshot = await Task.Run(_biometricLicenseBackupService.GetStatusSnapshot);
+        _viewModel.HomeStatus.ReportLicense(snapshot.IsInstalled, snapshot.HasBackup);
         _viewModel.UpdateBiometricLicenseStatus(snapshot.IsInstalled, snapshot.HasBackup, message);
         _viewModel.UpdateBiometricLicenseMetadata(
             snapshot.DetectedFilePath,
@@ -427,6 +477,7 @@ public sealed partial class MainPage : Page
 
     private const string BiometricCertificateCorrectedText = "Certificado do Biometric Corrigido";
     private const string BiometricCertificateRepairText = "Corrigir certificado do Biometric";
+    private const string BiometricCertificateNeedsRepairText = "Requer confirmação para corrigir";
     private bool _biometricCertificateCheckedOnOpen;
 
     internal async Task CheckBiometricCertificateOnOpenAsync()
@@ -438,9 +489,9 @@ public sealed partial class MainPage : Page
         BiometricCertificateStatus.Text = "Verificando o certificado do Biometric…";
         try
         {
+            var license = await GetStartupLicenseSnapshotAsync();
             var status = await Task.Run(() => BiometricCertificateRepairService.CheckWithLicenseAsync(
-                () => _biometricLicenseBackupService.GetStatusSnapshot().IsInstalled,
-                BiometricCertificateRepairService.CheckAsync));
+                () => license.IsInstalled, BiometricCertificateRepairService.CheckAsync));
 
             switch (status)
             {
@@ -452,15 +503,18 @@ public sealed partial class MainPage : Page
                     break;
                 case BiometricCertificateRepairService.TlsStatus.MissingExpectedRoot:
                     ShowBiometricCertificateStatus(corrected: false,
-                        "O Windows pedirá sua confirmação para confiar no certificado usado pelo Biometric neste computador.");
+                        "O Windows pedirá sua confirmação para confiar no certificado usado pelo Biometric neste computador.",
+                        requiresConfirmation: true);
                     break;
                 default:
+                    _viewModel.HomeStatus.ReportCertificate(HomeStatusViewModel.Unavailable);
                     BiometricCertificateStatus.Text = "Não foi possível validar o HTTPS do Biometric. Nenhum certificado foi importado.";
                     break;
             }
         }
         catch (Exception ex)
         {
+            _viewModel.HomeStatus.ReportCertificate(HomeStatusViewModel.Unavailable);
             BiometricCertificateStatus.Text = ex.Message;
         }
     }
@@ -472,12 +526,16 @@ public sealed partial class MainPage : Page
 
     private void ShowBiometricCertificateNotApplicable()
     {
+        _viewModel.HomeStatus.ReportCertificate("Não verificado · licença não detectada");
         BiometricCertificateStatus.Text = "Licença biométrica não detectada. Nenhum certificado foi importado.";
         BiometricCertificateRepairButton.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
     }
 
-    private void ShowBiometricCertificateStatus(bool corrected, string message)
+    private void ShowBiometricCertificateStatus(bool corrected, string message, bool requiresConfirmation = false)
     {
+        _viewModel.HomeStatus.ReportCertificate(corrected
+            ? "Confiável no Windows"
+            : (requiresConfirmation ? BiometricCertificateNeedsRepairText : HomeStatusViewModel.Unavailable));
         BiometricCertificateStatus.Text = message;
         BiometricCertificateRepairButton.Content = corrected
             ? BiometricCertificateCorrectedText
@@ -508,6 +566,7 @@ public sealed partial class MainPage : Page
                 return;
             }
 
+            _viewModel.HomeStatus.ReportCertificate(BiometricCertificateNeedsRepairText);
             var confirmation = new ContentDialog
             {
                 Title = "Corrigir certificado do Biometric?",
