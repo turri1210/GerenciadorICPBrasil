@@ -65,7 +65,7 @@ public sealed class AppUpdateService
             var hasUpdate = CompareVersions(version, CurrentVersion) > 0;
             return new AppUpdateCheckResult(hasUpdate, CurrentVersion, version, asset.Url!, sha256,
                 release.Body ?? string.Empty, release.PublishedAt ?? string.Empty, "GitHub",
-                hasUpdate ? null : "O aplicativo já está atualizado.");
+                hasUpdate ? null : "Esta é a versão mais recente do aplicativo.");
         }
         catch (Exception ex)
         {

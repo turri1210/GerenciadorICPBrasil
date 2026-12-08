@@ -643,10 +643,9 @@
                                        TextWrapping="WrapWholeWords"
                                        Foreground="{ThemeResource TextFillColorSecondary}" />
                             <Button x:Name="AppUpdateButton"
-                                    Content="Atualizar aplicativo"
+                                    Content="Buscar atualização"
                                     Click="OnCheckAppUpdateClick"
-                                    IsEnabled="{Binding CanInteract}"
-                                    Visibility="Collapsed" />
+                                    IsEnabled="{Binding CanInteract}" />
                         </StackPanel>
 
                         <Border Padding="12"

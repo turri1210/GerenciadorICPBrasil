@@ -19,6 +19,8 @@ public sealed partial class MainPage : Page
     private readonly MainViewModel _viewModel;
     private readonly BiometriaService _biometriaService;
     private readonly AppUpdateService _appUpdateService;
+    private bool _hasAppUpdate;
+    private bool _checkingAppUpdate;
     private ConfigAuditoriaUiService? _configAuditoriaUiService;
     private readonly AuditService _auditService;
     private readonly BiometricLicenseBackupService _biometricLicenseBackupService;
@@ -242,20 +244,25 @@ public sealed partial class MainPage : Page
 
     private async void OnCheckAppUpdateClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
-        await CheckForUpdatesFromTrayAsync();
+        await CheckAppUpdateAsync(silentIfUpToDate: false, searchOnly: !_hasAppUpdate);
     }
 
     public Task CheckForUpdatesFromTrayAsync()
         => CheckAppUpdateAsync(silentIfUpToDate: false);
 
-    private async Task CheckAppUpdateAsync(bool silentIfUpToDate)
+    private async Task CheckAppUpdateAsync(bool silentIfUpToDate, bool searchOnly = false)
     {
+        if (_checkingAppUpdate)
+        {
+            return;
+        }
+
+        _checkingAppUpdate = true;
         try
         {
             var check = await _appUpdateService.CheckForUpdateAsync();
-            AppUpdateButton.Visibility = check.HasUpdate
-                ? Microsoft.UI.Xaml.Visibility.Visible
-                : Microsoft.UI.Xaml.Visibility.Collapsed;
+            _hasAppUpdate = check.HasUpdate;
+            AppUpdateButton.Content = _hasAppUpdate ? "Atualizar" : "Buscar atualização";
 
             if (!check.HasUpdate)
             {
@@ -268,6 +275,12 @@ public sealed partial class MainPage : Page
 
             if (silentIfUpToDate)
             {
+                return;
+            }
+
+            if (searchOnly)
+            {
+                _viewModel.StatusText = $"Versão {check.LatestVersion} disponível.";
                 return;
             }
 
@@ -301,6 +314,10 @@ public sealed partial class MainPage : Page
         catch (Exception ex)
         {
             await ShowMessageAsync($"Falha ao verificar atualizacao: {ex.Message}", "Atualizacao do aplicativo");
+        }
+        finally
+        {
+            _checkingAppUpdate = false;
         }
     }
 
