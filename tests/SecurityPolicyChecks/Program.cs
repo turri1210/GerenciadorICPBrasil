@@ -129,7 +129,7 @@ Check(failures, !signPathApplication.Contains("Assistente ICP", StringComparison
 Check(failures, !signPathInstaller.Contains("Assistente ICP", StringComparison.OrdinalIgnoreCase), "A configuração SignPath do instalador ainda usa o nome antigo.");
 Check(failures, !launchSettings.Contains("MsixPackage", StringComparison.OrdinalIgnoreCase), "O perfil de execução ainda oferece empacotamento MSIX.");
 Check(failures, !Directory.Exists(Path.Combine(root, "landing-yez")), "A pasta landing-yez ainda existe.");
-Check(failures, !installerScript.Contains("PrepareToInstall", StringComparison.Ordinal), "O instalador ainda executa a instalação de complementos.");
+Check(failures, installerScript.Contains("function PrepareToInstall", StringComparison.Ordinal) && installerScript.Contains("GerenciadorIcpBrasil.SingleInstance", StringComparison.Ordinal), "O instalador não solicita o encerramento do aplicativo antes da atualização.");
 Check(failures, !installerScript.Contains("WebView2BootstrapperUrl", StringComparison.Ordinal), "O instalador ainda baixa o WebView2 Runtime.");
 Check(failures, !installerScript.Contains("WindowsAppRuntimeInstallerUrl", StringComparison.Ordinal), "O instalador ainda baixa o Windows App Runtime.");
 Check(failures, !installerScript.Contains("DotNetDesktopRuntimeInstallerUrl", StringComparison.Ordinal), "O instalador ainda baixa o .NET Desktop Runtime.");
