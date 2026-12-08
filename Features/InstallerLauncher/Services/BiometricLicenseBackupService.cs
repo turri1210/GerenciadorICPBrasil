@@ -128,6 +128,29 @@ public sealed class BiometricLicenseBackupService
 
     public bool HasLocalBackup() => File.Exists(_backupPath);
 
+    public LicenseStatusSnapshot GetStatusSnapshot()
+    {
+        var detectedPath = TryGetDetectedLicenseFilePath();
+        DateTime? lastWriteTime = null;
+        if (!string.IsNullOrWhiteSpace(detectedPath))
+        {
+            try
+            {
+                lastWriteTime = File.GetLastWriteTime(detectedPath);
+            }
+            catch
+            {
+                // A falha ao ler a data não invalida a detecção do arquivo.
+            }
+        }
+
+        return new LicenseStatusSnapshot(
+            !string.IsNullOrWhiteSpace(detectedPath),
+            HasLocalBackup(),
+            detectedPath,
+            lastWriteTime);
+    }
+
     private static byte[] UnprotectCompatibleBackup(byte[] protectedBytes)
     {
         try
@@ -224,6 +247,11 @@ public sealed class BiometricLicenseBackupService
 
     public sealed record BackupResult(bool Success, string Message);
     public sealed record RestoreResult(bool Success, string Message);
+    public sealed record LicenseStatusSnapshot(
+        bool IsInstalled,
+        bool HasBackup,
+        string? DetectedFilePath,
+        DateTime? LastWriteTime);
 
     private sealed class BackupEnvelope
     {
