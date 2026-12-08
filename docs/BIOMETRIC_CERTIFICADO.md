@@ -12,8 +12,10 @@ em `/downloads/ac-desenvolvimento-certisign.cer`, após o deploy independente.
   identidade e atualize o DER, a impressão digital no serviço/testes e o
   espelho do WhiteLabel juntos. Nunca inclua PFX ou chaves.
 - A verificação roda ao abrir a janela do Gerenciador, uma vez por execução,
-  não no instalador nem no início oculto junto com o Windows. Só tenta importar
-  para o Usuário Atual se localhost:65468 apresentar a cadeia esperada e faltar
+  não no instalador nem no início oculto junto com o Windows. Reutiliza a checagem
+  de licença biométrica já existente: sem licença detectada, nem consulta o TLS
+  nem oferece importação. Com licença, só tenta importar para o Usuário Atual
+  se localhost:65468 apresentar a cadeia esperada e faltar
   confiança no emissor. O aviso do Windows não é suprimido. A importação é
   desfeita se o teste TLS normal falhar.
 - Em Licença biométrica, o botão aparece habilitado para uma tentativa manual

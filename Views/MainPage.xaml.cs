@@ -458,13 +458,27 @@ public sealed partial class MainPage : Page
         BiometricCertificateStatus.Text = "Verificando o certificado do Biometric…";
         try
         {
-            var message = await Task.Run(BiometricCertificateRepairService.RepairAsync);
-            ShowBiometricCertificateStatus(corrected: true, message);
+            var message = await TryRepairBiometricCertificateAsync();
+            if (message is null)
+                ShowBiometricCertificateNotApplicable();
+            else
+                ShowBiometricCertificateStatus(corrected: true, message);
         }
         catch (Exception ex)
         {
             ShowBiometricCertificateStatus(corrected: false, ex.Message);
         }
+    }
+
+    private Task<string?> TryRepairBiometricCertificateAsync()
+        => Task.Run(() => BiometricCertificateRepairService.TryRepairWithLicenseAsync(
+            () => _biometricLicenseBackupService.GetStatusSnapshot().IsInstalled,
+            BiometricCertificateRepairService.RepairAsync));
+
+    private void ShowBiometricCertificateNotApplicable()
+    {
+        BiometricCertificateStatus.Text = "Licença biométrica não detectada. Nenhum certificado foi importado.";
+        BiometricCertificateRepairButton.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
     }
 
     private void ShowBiometricCertificateStatus(bool corrected, string message)
@@ -517,9 +531,14 @@ public sealed partial class MainPage : Page
 
             if (await confirmation.ShowAsync() == ContentDialogResult.Primary)
             {
-                var message = await Task.Run(BiometricCertificateRepairService.RepairAsync);
-                corrected = true;
-                ShowBiometricCertificateStatus(corrected, message);
+                var message = await TryRepairBiometricCertificateAsync();
+                if (message is null)
+                    ShowBiometricCertificateNotApplicable();
+                else
+                {
+                    corrected = true;
+                    ShowBiometricCertificateStatus(corrected, message);
+                }
             }
         }
         catch (Exception ex)

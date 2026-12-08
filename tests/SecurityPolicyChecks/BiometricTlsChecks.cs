@@ -7,6 +7,18 @@ internal static class BiometricTlsChecks
 {
     public static void Run(Action<bool, string> check)
     {
+        var repairs = 0;
+        Task<string> Repair()
+        {
+            repairs++;
+            return Task.FromResult("repaired");
+        }
+
+        var noLicense = BiometricCertificateRepairService.TryRepairWithLicenseAsync(() => false, Repair).GetAwaiter().GetResult();
+        check(noLicense is null && repairs == 0, "Sem licença, a verificação TLS e a importação não devem começar.");
+        var withLicense = BiometricCertificateRepairService.TryRepairWithLicenseAsync(() => true, Repair).GetAwaiter().GetResult();
+        check(withLicense == "repaired" && repairs == 1, "Com licença, a verificação deve ser chamada uma vez.");
+
         var now = DateTimeOffset.UtcNow;
         using var caKey = RSA.Create(2048);
         using var otherKey = RSA.Create(2048);

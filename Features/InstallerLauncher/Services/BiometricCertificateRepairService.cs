@@ -22,6 +22,9 @@ internal static class BiometricCertificateRepairService
         return await ProbeAsync(root).ConfigureAwait(false);
     }
 
+    internal static async Task<string?> TryRepairWithLicenseAsync(Func<bool> hasLicense, Func<Task<string>> repair)
+        => hasLicense() ? await repair().ConfigureAwait(false) : null;
+
     public static async Task<string> RepairAsync()
     {
         using var root = LoadRoot();
