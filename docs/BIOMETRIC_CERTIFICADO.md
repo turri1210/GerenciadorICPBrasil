@@ -11,16 +11,17 @@ em `/downloads/ac-desenvolvimento-certisign.cer`, após o deploy independente.
   para outro arquivo. Em caso de rotação, obtenha o pacote oficial, valide sua
   identidade e atualize o DER, a impressão digital no serviço/testes e o
   espelho do WhiteLabel juntos. Nunca inclua PFX ou chaves.
-- A verificação roda ao abrir a janela do Gerenciador, uma vez por execução,
-  não no instalador nem no início oculto junto com o Windows. Reutiliza a checagem
-  de licença biométrica já existente: sem licença detectada, nem consulta o TLS
-  nem oferece importação. Com licença, só tenta importar para o Usuário Atual
-  se localhost:65468 apresentar a cadeia esperada e faltar
-  confiança no emissor. O aviso do Windows não é suprimido. A importação é
-  desfeita se o teste TLS normal falhar.
-- Em Licença biométrica, o botão aparece habilitado para uma tentativa manual
-  após falha. Com TLS válido, permanece visível e desabilitado com o texto
-  “Certificado do Biometric Corrigido”.
+- Ao abrir a janela do Gerenciador, uma vez por execução, o programa apenas
+  verifica a licença e o certificado. Sem licença detectada, não consulta o
+  TLS nem oferece importação. Não há importação na abertura, no instalador
+  ou no início oculto junto com o Windows.
+- Em Licença biométrica, o botão "Corrigir certificado do Biometric" aparece
+  quando localhost:65468 apresenta a cadeia esperada e falta confiar no
+  emissor. Só após o clique e a confirmação no Gerenciador a importação é
+  oferecida pelo Windows para o Usuário Atual. O aviso do Windows não é
+  suprimido. A importação é desfeita se o teste TLS normal falhar.
+- Com TLS válido, o botão fica visível e desabilitado com o texto
+  "Certificado do Biometric Corrigido".
 - O teste final deve ser feito com o Biometric ativo, na própria conta da
   automação, com navegador sem exceção e uma captura autorizada. Não exige
   reemissão, mudança de associação da porta ou reinício do serviço.

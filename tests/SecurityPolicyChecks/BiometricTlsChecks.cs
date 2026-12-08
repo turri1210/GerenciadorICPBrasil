@@ -19,6 +19,24 @@ internal static class BiometricTlsChecks
         var withLicense = BiometricCertificateRepairService.TryRepairWithLicenseAsync(() => true, Repair).GetAwaiter().GetResult();
         check(withLicense == "repaired" && repairs == 1, "Com licença, a verificação deve ser chamada uma vez.");
 
+        var probes = 0;
+        Task<BiometricCertificateRepairService.TlsStatus> Probe(BiometricCertificateRepairService.TlsStatus result)
+        {
+            probes++;
+            return Task.FromResult(result);
+        }
+
+        var missing = BiometricCertificateRepairService.TlsStatus.MissingExpectedRoot;
+        var trusted = BiometricCertificateRepairService.TlsStatus.Trusted;
+        var unexpected = BiometricCertificateRepairService.TlsStatus.UnexpectedCertificate;
+        var repairCountBeforeChecks = repairs;
+        check(BiometricCertificateRepairService.CheckWithLicenseAsync(() => false, () => Probe(missing)).GetAwaiter().GetResult() is null
+            && probes == 0, "A abertura sem licença não deve consultar TLS.");
+        foreach (var result in new[] { trusted, missing, unexpected })
+            check(BiometricCertificateRepairService.CheckWithLicenseAsync(() => true, () => Probe(result)).GetAwaiter().GetResult() == result,
+                "A abertura com licença deve reportar o status TLS sem importar.");
+        check(probes == 3 && repairs == repairCountBeforeChecks, "A abertura só deve consultar TLS: jamais executar a importação.");
+
         var now = DateTimeOffset.UtcNow;
         using var caKey = RSA.Create(2048);
         using var otherKey = RSA.Create(2048);

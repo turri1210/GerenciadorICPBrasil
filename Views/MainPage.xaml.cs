@@ -458,15 +458,30 @@ public sealed partial class MainPage : Page
         BiometricCertificateStatus.Text = "Verificando o certificado do Biometric…";
         try
         {
-            var message = await TryRepairBiometricCertificateAsync();
-            if (message is null)
-                ShowBiometricCertificateNotApplicable();
-            else
-                ShowBiometricCertificateStatus(corrected: true, message);
+            var status = await Task.Run(() => BiometricCertificateRepairService.CheckWithLicenseAsync(
+                () => _biometricLicenseBackupService.GetStatusSnapshot().IsInstalled,
+                BiometricCertificateRepairService.CheckAsync));
+
+            switch (status)
+            {
+                case null:
+                    ShowBiometricCertificateNotApplicable();
+                    break;
+                case BiometricCertificateRepairService.TlsStatus.Trusted:
+                    ShowBiometricCertificateStatus(corrected: true, "O Windows já aceita o certificado do Biometric.");
+                    break;
+                case BiometricCertificateRepairService.TlsStatus.MissingExpectedRoot:
+                    ShowBiometricCertificateStatus(corrected: false,
+                        "O Windows pedirá sua confirmação para confiar no certificado usado pelo Biometric neste computador.");
+                    break;
+                default:
+                    BiometricCertificateStatus.Text = "Não foi possível validar o HTTPS do Biometric. Nenhum certificado foi importado.";
+                    break;
+            }
         }
         catch (Exception ex)
         {
-            ShowBiometricCertificateStatus(corrected: false, ex.Message);
+            BiometricCertificateStatus.Text = ex.Message;
         }
     }
 
@@ -519,8 +534,8 @@ public sealed partial class MainPage : Page
                 Content = new TextBlock
                 {
                     Text = "O certificado apresentado pelo Biometric corresponde à cadeia esperada. "
-                        + "Para corrigir o aviso, o Windows passará a confiar na AC Desenvolvimento Certisign para este usuário. "
-                        + "Nenhuma configuração dos outros usuários nem da porta do serviço será alterada.",
+                        + "Ao continuar, o Windows pedirá sua confirmação para confiar na AC Desenvolvimento Certisign. "
+                        + "A alteração vale apenas para o seu usuário.",
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 },
                 PrimaryButtonText = "Instalar certificado",
