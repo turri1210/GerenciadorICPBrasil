@@ -9,5 +9,6 @@
   <ItemGroup>
     <Compile Include="..\..\Services\SecurityPolicy.cs" Link="SecurityPolicy.cs" />
     <Compile Include="..\..\Services\InstallerRetryPolicy.cs" Link="InstallerRetryPolicy.cs" />
+    <Compile Include="..\..\Services\ModuleSearch.cs" Link="ModuleSearch.cs" />
   </ItemGroup>
 </Project>

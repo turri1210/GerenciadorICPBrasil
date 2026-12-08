@@ -49,7 +49,7 @@ public sealed partial class MainPage : Page
         _biometricLicenseBackupService = new BiometricLicenseBackupService();
 
         var dispatcher = App.MainWindow?.DispatcherQueue ?? DispatcherQueue.GetForCurrentThread();
-        _viewModel = new MainViewModel(catalogService, settingsService, usefulLinksCatalogService, dispatcher);
+        _viewModel = new MainViewModel(catalogService, settingsService, usefulLinksCatalogService, appData, dispatcher);
         DataContext = _viewModel;
         _leitorRuntimeStatusTimer = new DispatcherTimer
         {
@@ -239,6 +239,26 @@ public sealed partial class MainPage : Page
         catch (Exception ex)
         {
             await ShowMessageAsync($"Falha ao copiar link: {ex.Message}", "Links uteis");
+        }
+    }
+
+    private async void OnEditSearchTermsClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        try
+        {
+            var path = _viewModel.GetEditableSearchTermsPath();
+            var editor = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "notepad.exe"),
+                UseShellExecute = false,
+            };
+            editor.ArgumentList.Add(path);
+            using var process = Process.Start(editor)
+                ?? throw new InvalidOperationException("Não foi possível abrir o Bloco de Notas.");
+        }
+        catch (Exception ex)
+        {
+            await ShowMessageAsync($"Não foi possível abrir os termos de busca: {ex.Message}", "Termos de busca");
         }
     }
 

@@ -19,6 +19,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly SettingsService _settingsService;
     private readonly UsefulLinksCatalogService _usefulLinksCatalogService;
     private readonly DispatcherQueue _dispatcher;
+    private readonly ModuleSearch _moduleSearch;
 
     private ModuleItem? _selectedModule;
     private string? _selectedModuleId;
@@ -53,12 +54,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ModuleCatalogService catalogService,
         SettingsService settingsService,
         UsefulLinksCatalogService usefulLinksCatalogService,
+        string appDataRoot,
         DispatcherQueue? dispatcher = null)
     {
         _catalogService = catalogService;
         _settingsService = settingsService;
         _usefulLinksCatalogService = usefulLinksCatalogService;
         _dispatcher = dispatcher ?? DispatcherQueue.GetForCurrentThread();
+        _moduleSearch = new ModuleSearch(appDataRoot);
     }
 
     public ObservableCollection<ModuleItem> Modules { get; } = new();
@@ -567,6 +570,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     UsefulLinkGroups.Add(itemGroup);
                 }
 
+                if (!string.IsNullOrWhiteSpace(_searchQuery))
+                    ApplyFilter();
+
                 if (UsefulLinks.Count == 0)
                 {
                     UsefulLinksStatusText = "Nenhum link disponível no momento.";
@@ -608,9 +614,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IEnumerable<ModuleItem> items = Modules;
         if (!string.IsNullOrEmpty(query))
         {
-            items = items.Where(m =>
-                m.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || m.Id.Contains(query, StringComparison.OrdinalIgnoreCase));
+            var matches = _moduleSearch.Prepare(query);
+            items = items.Where(module => matches(module.Id, EnumerateSearchableText(module)));
         }
 
         foreach (var item in items)
@@ -631,6 +636,46 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    private IEnumerable<string?> EnumerateSearchableText(ModuleItem module)
+    {
+        yield return module.Name;
+        yield return module.Description;
+
+        switch (module.Id)
+        {
+            case "installer-launcher" when InstallerLauncher is { } installer:
+                foreach (var group in installer.Groups)
+                {
+                    yield return group.Title;
+                    foreach (var item in group.Items)
+                    {
+                        yield return item.DisplayName;
+                        foreach (var name in item.Package.DetectionNames ?? [])
+                            yield return name;
+                    }
+                }
+                break;
+            case "config-auditoria" when ConfigAuditoria is { } audit:
+                foreach (var category in audit.Categories)
+                    yield return category.DisplayName;
+                break;
+            case "links-uteis":
+                foreach (var link in UsefulLinks)
+                {
+                    yield return link.Title;
+                    yield return link.Description;
+                    yield return link.Category;
+                }
+                break;
+        }
+    }
+
+    public string GetEditableSearchTermsPath()
+    {
+        _moduleSearch.EnsureAliasFile();
+        return _moduleSearch.AliasPath;
+    }
+
     private void OnPropertyChanged([CallerMemberName] string? name = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
@@ -643,6 +688,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         var service = new GerenciadorIcpBrasil.Modules.ConfigAuditoria.Services.ConfigurationAuditService(uiService);
         ConfigAuditoria = new GerenciadorIcpBrasil.Modules.ConfigAuditoria.ViewModels.MainViewModel(service, uiService);
+        if (!string.IsNullOrWhiteSpace(_searchQuery))
+            ApplyFilter();
     }
 
     public void InitializeInstallerLauncher(Func<CancellationToken, Task<string?>>? resolveManualDownloadDirectoryAsync = null)

@@ -42,6 +42,12 @@ Para habilitar a captura Futronic em uma compilação local, coloque as três DL
 
 O produto funciona sem esses componentes. Somente as funcionalidades dependentes ficam indisponíveis até que os pré-requisitos sejam instalados pelo usuário.
 
+## Busca
+
+A busca encontra títulos e descrições dos módulos, nomes dos programas, itens de auditoria, links úteis e rótulos das telas. Ignore diferenças de acento e de maiúsculas. Ex.: “java”, “biometric” ou “auditoria”.
+
+Em **Sobre → Editar termos de busca**, mantenha uma lista de palavras adicionais por módulo em %APPDATA%\Gerenciador ICP Brasil\termos-busca.json. Acrescente strings à lista desejada, por exemplo "jvm" em "installer-launcher", salve e faça uma nova busca. As palavras extras são locais e não substituem os nomes originais do programa.
+
 ## Atualizações
 
 Ao confirmar **Atualizar agora**, o Gerenciador tenta a instalação silenciosa primeiro, sem reiniciar o Windows. O pedido de elevação do Windows (UAC) continua valendo. Se o instalador informar que não pode continuar antes de instalar (por exemplo, não conseguiu fechar o Gerenciador), o mesmo pacote verificado é aberto uma única vez em modo interativo. Cancelamento, reinício pendente e falhas que podem ter alterado a instalação não disparam outra tentativa automática.
