@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <Page
     x:Class="GerenciadorIcpBrasil.Views.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -44,7 +44,7 @@
             </StackPanel>
             <AutoSuggestBox x:Name="SearchBox"
                             Grid.Column="1"
-                            PlaceholderText="Pesquisar funcionalidades"
+                            PlaceholderText="Pesquisar módulos e conteúdo"
                             Width="320"
                             HorizontalAlignment="Center"
                             TextChanged="OnSearchTextChanged" />
@@ -60,11 +60,6 @@
                 <ProgressRing Width="18" Height="18"
                               IsActive="{Binding IsBusy}"
                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-                <Button x:Name="AppUpdateButton"
-                        Content="Atualizar aplicativo"
-                        Click="OnCheckAppUpdateClick"
-                        IsEnabled="{Binding CanInteract}"
-                        Visibility="Collapsed" />
             </StackPanel>
         </Grid>
 
@@ -587,6 +582,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <Expander IsExpanded="{Binding IsBiometricDetailsExpanded, Mode=TwoWay}"
@@ -627,6 +623,17 @@
                                             Click="OnBiometricLicenseRestoreClick"
                                             IsEnabled="{Binding CanRestoreBiometricLicenseBackup}" />
                                 </StackPanel>
+                                <StackPanel Grid.Row="2" Spacing="6">
+                                    <TextBlock x:Name="BiometricCertificateStatus"
+                                               Foreground="{ThemeResource TextFillColorSecondary}"
+                                               TextWrapping="WrapWholeWords"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                    <Button x:Name="BiometricCertificateRepairButton"
+                                            Content="Corrigir certificado do Biometric"
+                                            Visibility="Collapsed"
+                                            Click="OnBiometricCertificateRepairClick"
+                                            AutomationProperties.HelpText="Verifica o aviso de certificado não seguro e oferece a correção para o usuário atual." />
+                                </StackPanel>
                         </Grid>
                         </StackPanel>
                 </ScrollViewer>
@@ -647,6 +654,10 @@
                             <TextBlock Text="{Binding AboutSummaryText}"
                                        TextWrapping="WrapWholeWords"
                                        Foreground="{ThemeResource TextFillColorSecondary}" />
+                            <Button x:Name="AppUpdateButton"
+                                    Content="Buscar atualização"
+                                    Click="OnCheckAppUpdateClick"
+                                    IsEnabled="{Binding CanInteract}" />
                         </StackPanel>
 
                         <Border Padding="12"

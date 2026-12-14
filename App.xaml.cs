@@ -137,6 +137,10 @@ namespace GerenciadorIcpBrasil
                 {
                     HideMainWindowToTray();
                 }
+                else
+                {
+                    StartBiometricCertificateCheck();
+                }
             }
             catch (Exception ex)
             {
@@ -458,11 +462,18 @@ namespace GerenciadorIcpBrasil
                 _ = ShowWindow(hwnd, SwRestore);
                 _ = SetForegroundWindow(hwnd);
                 window.Activate();
+                StartBiometricCertificateCheck();
             }
             catch (Exception ex)
             {
                 LogError("ShowMainWindowFromTray", ex);
             }
+        }
+
+        private void StartBiometricCertificateCheck()
+        {
+            if (window?.Content is Frame { Content: MainPage page })
+                _ = page.CheckBiometricCertificateOnOpenAsync();
         }
 
         private void HideMainWindowToTray()

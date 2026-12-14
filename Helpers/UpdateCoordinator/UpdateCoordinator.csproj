@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Product>Gerenciador ICP Brasil</Product>
+    <AssemblyTitle>Gerenciador ICP Brasil - Coordenador de atualização</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Services/AuthenticodeVerifier.cs" Link="AuthenticodeVerifier.cs" />
+    <Compile Include="../../Services/InstallerRetryPolicy.cs" Link="InstallerRetryPolicy.cs" />
+  </ItemGroup>
+</Project>

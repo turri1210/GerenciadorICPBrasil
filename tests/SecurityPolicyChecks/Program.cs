@@ -143,6 +143,59 @@ Check(failures, updateService.Contains("using var executionLock", StringComparis
 Check(failures, !ciWorkflow.Contains("uses: actions/checkout@v", StringComparison.Ordinal) && !ciWorkflow.Contains("uses: actions/setup-dotnet@v", StringComparison.Ordinal), "O CI usa ações referenciadas por tags mutáveis.");
 Check(failures, !releaseWorkflow.Contains("uses: actions/checkout@v", StringComparison.Ordinal) && !releaseWorkflow.Contains("uses: actions/setup-dotnet@v", StringComparison.Ordinal) && !releaseWorkflow.Contains("uses: actions/upload-artifact@v", StringComparison.Ordinal) && !releaseWorkflow.Contains("uses: signpath/github-action-submit-signing-request@v", StringComparison.Ordinal), "A release usa ações referenciadas por tags mutáveis.");
 
+foreach (var code in new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 1223, 3010, -1 })
+{
+    var attempts = new List<bool>();
+    var reopens = 0;
+    var exit = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Run(silent =>
+    {
+        attempts.Add(silent);
+        return silent ? code : 0;
+    }, () => reopens++);
+    Check(failures, attempts.SequenceEqual(code == 7 ? new[] { true, false } : new[] { true }),
+        $"Sequência de instalação inesperada para código {code}.");
+    Check(failures, reopens == (code == 0 ? 1 : 0), $"Reabertura inesperada para código {code}.");
+    Check(failures, exit == (code == 7 ? 0 : code), $"Código final incorreto para {code}.");
+}
+var repeatCount = 0;
+var repeatExit = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Run(_ => { repeatCount++; return 7; }, () => throw new InvalidOperationException("Reabertura após falha."));
+Check(failures, repeatCount == 2 && repeatExit == 7, "A instalação interativa tentou repetir indefinidamente.");
+var requiredSilentSwitches = new[] { "/VERYSILENT", "/SUPPRESSMSGBOXES", "/SP-", "/NORESTART", "/LOG", "/RESTARTEXITCODE=3010" };
+var silentSwitches = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Arguments(true).Split(' ');
+var interactiveSwitches = GerenciadorIcpBrasil.Services.InstallerRetryPolicy.Arguments(false).Split(' ');
+Check(failures, requiredSilentSwitches.All(silentSwitches.Contains), "Parâmetros silenciosos incompletos.");
+Check(failures, interactiveSwitches.SequenceEqual(new[] { "/NORESTART", "/LOG", "/RESTARTEXITCODE=3010" }),
+    "A alternativa não pode ocultar a interface ou reiniciar o Windows.");
+
+var certPath = Path.Combine(root, "Assets", "ac-desenvolvimento-certisign.cer");
+var certBytes = File.ReadAllBytes(certPath);
+Check(failures, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(certBytes)) ==
+    "40C48D84FB0DF9D1C0C0D9B150DF4DD781AE5DB4D6EE56FEA8BD76FFF2AA6815",
+    "O certificado empacotado não corresponde à raiz do Biometric.");
+BiometricTlsChecks.Run((valid, message) => Check(failures, valid, message));
+
+using (var labels = File.OpenRead(Path.Combine(root, "Views", "MainPage.xaml")))
+{
+    var search = new GerenciadorIcpBrasil.Services.ModuleSearch(labels);
+    Check(failures, search.Prepare("java")("installer-launcher", ["Java Runtime (Desktop Oracle 64 bits)"]),
+        "A busca não achou Java pelo nome do programa.");
+    Check(failures, search.Prepare("BIOmétric")("biometric-license-status", []),
+        "A busca não ignorou maiúsculas e acentos.");
+    Check(failures, search.Prepare("auditoria estações")("config-auditoria", ["Auditoria nas estações de trabalho"]),
+        "A busca não encontrou o título da categoria de auditoria.");
+    Check(failures, search.Prepare("salvar evidencias")("config-auditoria", []),
+        "A busca não indexou o texto real do botão da auditoria.");
+    Check(failures, search.Prepare("certisign")("links-uteis", ["Portal Certisign"]),
+        "A busca não encontrou o nome do link.");
+    Check(failures, !search.Prepare("java")("config-auditoria", ["Sistema operacional"]),
+        "O termo retornou módulo sem correspondência.");
+    Check(failures, search.Prepare(" ")("sobre", []), "Uma busca vazia ocultou o módulo.");
+    Check(failures, search.Prepare("JRE")("installer-launcher", []),
+        "A busca não encontrou o sinônimo incluído no aplicativo.");
+    Check(failures, !search.Prepare("JRE")("sobre", []),
+        "Sinônimo de instalação apareceu em outro módulo.");
+}
+
 if (failures.Count > 0)
 {
     Console.Error.WriteLine("Falha nas verificações de segurança:");
