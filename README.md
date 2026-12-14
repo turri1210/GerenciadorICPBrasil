@@ -42,6 +42,14 @@ Para habilitar a captura Futronic em uma compilação local, coloque as três DL
 
 O produto funciona sem esses componentes. Somente as funcionalidades dependentes ficam indisponíveis até que os pré-requisitos sejam instalados pelo usuário.
 
+## Tela inicial
+
+A tela Início mostra as novidades recentes de imediato. **Ver mais** abre o histórico
+das versões publicadas sem precisar de Internet. O status do computador usa apenas
+os resultados das verificações existentes na abertura.
+Ao preparar uma versão, atualize `Models/ReleaseHistory.cs` para manter as novidades
+e o histórico em uma única lista.
+
 ## Busca
 
 A busca encontra títulos e descrições dos módulos, nomes dos programas, itens de auditoria, links úteis e rótulos das telas. Ignore diferenças de acento e de maiúsculas. Ex.: “java”, “biometric” ou “auditoria”.

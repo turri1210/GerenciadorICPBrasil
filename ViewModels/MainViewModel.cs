@@ -83,13 +83,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(ShowDefaultEmptyState));
+                OnPropertyChanged(nameof(ShowHome));
             }
         }
     }
 
     public bool HasSelection => SelectedModule is not null;
 
-    public bool ShowDefaultEmptyState => !HasSelection;
+    public HomeStatusViewModel HomeStatus { get; } = new();
+
+    public string HomeReleaseHighlights => ReleaseHistory.Highlights;
+
+    public bool ShowHome => SelectedModule?.Id == "inicio" ||
+        (!HasSelection && string.IsNullOrWhiteSpace(SearchQuery));
+
+    public bool ShowDefaultEmptyState => !HasSelection && !ShowHome;
 
     public string AboutVersionText =>
         $"Versão {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "não identificada"}";
@@ -160,6 +168,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 _searchQuery = value;
                 OnPropertyChanged();
                 ApplyFilter();
+                OnPropertyChanged(nameof(ShowHome));
+                OnPropertyChanged(nameof(ShowDefaultEmptyState));
             }
         }
     }
@@ -459,7 +469,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 Modules.Clear();
                 foreach (var module in modules
-                             .OrderBy(m => string.Equals(m.Id, "sobre", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                             .OrderBy(m => m.Id switch { "inicio" => 0, "sobre" => 2, _ => 1 })
                              .ThenBy(m => m.Name))
                 {
                     Modules.Add(module);
