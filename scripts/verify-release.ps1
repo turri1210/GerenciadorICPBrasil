@@ -33,6 +33,7 @@ $ownedBinaries = @(
     Join-Path $resolvedArtifactDirectory 'Helpers\ElevatedConfiguration\ConfigAuditoria.exe'
     Join-Path $resolvedArtifactDirectory 'Helpers\ElevatedConfiguration\ConfigAuditoria.dll'
     Join-Path $resolvedArtifactDirectory 'Helpers\CertificateSelector\CertSelector.exe'
+    Join-Path $resolvedArtifactDirectory 'Helpers\UpdateCoordinator\UpdateCoordinator.exe'
 )
 
 $requiredWinUiResources = @(
