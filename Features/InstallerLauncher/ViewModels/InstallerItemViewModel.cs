@@ -14,6 +14,7 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
     private readonly Func<bool> _isManualInstallationEnabled;
     private readonly Func<CancellationToken, Task<string?>>? _resolveManualDownloadDirectoryAsync;
     private InstallerPackageState _state;
+    private bool _isStateLoaded;
     private bool _isBusy;
     private double _downloadProgress;
     private bool _isDownloading;
@@ -30,10 +31,10 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
         _manager = manager;
         _isManualInstallationEnabled = isManualInstallationEnabled ?? (() => false);
         _resolveManualDownloadDirectoryAsync = resolveManualDownloadDirectoryAsync;
-        _state = manager.GetState(package);
+        _state = new InstallerPackageState(false, false, null, null, null);
 
-        InstallCommand = new AsyncRelayCommand(InstallAsync, () => !IsBusy);
-        ReinstallCommand = new AsyncRelayCommand(ReinstallAsync, () => !IsBusy);
+        InstallCommand = new AsyncRelayCommand(InstallAsync, () => !IsBusy && (IsBrowserExtensionItem || _isStateLoaded));
+        ReinstallCommand = new AsyncRelayCommand(ReinstallAsync, () => !IsBusy && (IsBrowserExtensionItem || _isStateLoaded));
         UninstallCommand = new AsyncRelayCommand(UninstallAsync, () => !IsBusy && IsInstalled);
         InstallOnChromeCommand = new AsyncRelayCommand(InstallOnChromeAsync, () => !IsBusy && IsBrowserExtensionItem);
         InstallOnEdgeCommand = new AsyncRelayCommand(InstallOnEdgeAsync, () => !IsBusy && IsBrowserExtensionItem);
@@ -52,6 +53,8 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
     public bool IsInstalled => _state.IsInstalled;
 
     public bool IsUpToDate => _state.IsUpToDate;
+    public bool IsStateLoaded => _isStateLoaded;
+    public bool HasStateCheckFailed { get; private set; }
 
     public bool IsBrowserExtensionItem => Package.ExtensionInstallUri is not null;
 
@@ -67,6 +70,11 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
             if (IsBrowserExtensionItem)
             {
                 return "Extensão disponível";
+            }
+
+            if (!IsStateLoaded)
+            {
+                return "Verificando instalação...";
             }
 
             if (!IsInstalled)
@@ -198,9 +206,25 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public void RefreshState()
+    public async Task RefreshStateAsync(CancellationToken cancellationToken = default)
     {
-        _state = _manager.GetState(Package);
+        InstallerPackageState state;
+        var failed = false;
+        try
+        {
+            state = await Task.Run(() => _manager.GetState(Package), cancellationToken);
+        }
+        catch
+        {
+            failed = true;
+            state = new InstallerPackageState(false, false, null, null, null);
+        }
+
+        _state = state;
+        _isStateLoaded = true;
+        HasStateCheckFailed = failed;
+        OnPropertyChanged(nameof(HasStateCheckFailed));
+        OnPropertyChanged(nameof(IsStateLoaded));
         OnPropertyChanged(nameof(InstalledVersion));
         OnPropertyChanged(nameof(IsInstalled));
         OnPropertyChanged(nameof(IsUpToDate));
@@ -214,6 +238,8 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
         UninstallCommand.RaiseCanExecuteChanged();
         InstallOnChromeCommand.RaiseCanExecuteChanged();
         InstallOnEdgeCommand.RaiseCanExecuteChanged();
+        InstallCommand.RaiseCanExecuteChanged();
+        ReinstallCommand.RaiseCanExecuteChanged();
     }
 
     private async Task InstallAsync()
@@ -273,7 +299,7 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
         }
         finally
         {
-            RefreshState();
+            await RefreshStateAsync();
             IsDownloading = false;
             DownloadedBytes = 0;
             TotalBytes = null;
@@ -309,7 +335,7 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
         }
         finally
         {
-            RefreshState();
+            await RefreshStateAsync();
             IsBusy = false;
         }
     }
