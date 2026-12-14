@@ -63,21 +63,36 @@ public sealed partial class MainPage : Page
         try
         {
             ConfigureTitleBar();
+            _viewModel.InitializeInstallerLauncher(PickManualInstallerFolderAsync);
+            RootGrid.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);
+
             await _auditService.EnsureAppInstallEventAsync();
             await _auditService.SendPendingAsync();
-            _configAuditoriaUiService ??= new ConfigAuditoriaUiService(() => XamlRoot, () => ConfigAuditoriaPanel);
-            _viewModel.InitializeConfigAuditoria(_configAuditoriaUiService);
-            _viewModel.InitializeInstallerLauncher(PickManualInstallerFolderAsync);
             await _viewModel.InitializeAsync();
-            await _viewModel.RefreshLeitorRuntimeStatusAsync();
-            _leitorRuntimeStatusTimer.Start();
-            await RefreshBiometricLicenseStatusAsync();
-            await CheckAppUpdateAsync(silentIfUpToDate: true);
-            RootGrid.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);
+            await Task.Yield();
+            _ = RunDeferredStartupChecksAsync();
         }
         catch (Exception ex)
         {
             _viewModel.StatusText = $"Erro: {ex.Message}";
+        }
+    }
+
+    private async Task RunDeferredStartupChecksAsync()
+    {
+        try
+        {
+            await _viewModel.RefreshLeitorRuntimeStatusAsync();
+            _leitorRuntimeStatusTimer.Start();
+            _configAuditoriaUiService ??= new ConfigAuditoriaUiService(() => XamlRoot, () => ConfigAuditoriaPanel);
+            _viewModel.InitializeConfigAuditoria(_configAuditoriaUiService);
+            await _viewModel.RefreshInstallerStatesAsync();
+            await RefreshBiometricLicenseStatusAsync();
+            await CheckAppUpdateAsync(silentIfUpToDate: true);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.StatusText = $"Falha ao concluir verificações iniciais: {ex.Message}";
         }
     }
 
@@ -282,7 +297,10 @@ public sealed partial class MainPage : Page
             if (applyResult.Success)
             {
                 _viewModel.StatusText = applyResult.Message;
-                Application.Current.Exit();
+                if (Application.Current is App app)
+                {
+                    await app.ExitApplicationAsync();
+                }
                 return;
             }
 
@@ -314,15 +332,13 @@ public sealed partial class MainPage : Page
         return folder?.Path;
     }
 
-    private Task RefreshBiometricLicenseStatusAsync(string? message = null)
+    private async Task RefreshBiometricLicenseStatusAsync(string? message = null)
     {
-        var installed = _biometricLicenseBackupService.IsLicenseInstalled();
-        var backupExists = _biometricLicenseBackupService.HasLocalBackup();
-        _viewModel.UpdateBiometricLicenseStatus(installed, backupExists, message);
+        var snapshot = await Task.Run(_biometricLicenseBackupService.GetStatusSnapshot);
+        _viewModel.UpdateBiometricLicenseStatus(snapshot.IsInstalled, snapshot.HasBackup, message);
         _viewModel.UpdateBiometricLicenseMetadata(
-            _biometricLicenseBackupService.TryGetDetectedLicenseFilePath(),
-            _biometricLicenseBackupService.TryGetDetectedLicenseLastWriteTime());
-        return Task.CompletedTask;
+            snapshot.DetectedFilePath,
+            snapshot.LastWriteTime);
     }
 
     private async void OnBiometricLicenseStatusRefreshClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

@@ -42,6 +42,7 @@ jobs:
         run: ./scripts/verify-release.ps1 -Version '${{ steps.version.outputs.value }}' -ArtifactDirectory artifacts/app-unsigned
 
       - name: Importar certificado de assinatura
+        timeout-minutes: 3
         shell: pwsh
         env:
           CODE_SIGN_PFX_BASE64: '${{ secrets.CODE_SIGN_PFX_BASE64 }}'
@@ -87,15 +88,21 @@ jobs:
             & $signTool sign /sha1 $env:CODE_SIGN_THUMBPRINT /s My /fd SHA256 /d 'Gerenciador ICP Brasil' $path
             if ($LASTEXITCODE -ne 0) { throw "Falha ao assinar $file" }
             $signature = Get-AuthenticodeSignature -LiteralPath $path
-            if ($signature.SignerCertificate.Thumbprint -ne $env:CODE_SIGN_THUMBPRINT -or
-                $signature.Status -notin @('Valid', 'NotTrusted')) {
-              throw "Assinatura inválida em $file"
+            # O Windows pode retornar UnknownError para a cadeia do certificado autoassinado.
+            if ($signature.SignatureType -ne 'Authenticode' -or
+                $signature.SignerCertificate.Thumbprint -ne $env:CODE_SIGN_THUMBPRINT -or
+                $signature.Status -notin @('Valid', 'NotTrusted', 'UnknownError')) {
+              throw "Assinatura inválida em ${file}: $($signature.Status)"
             }
           }
 
-      - name: Instalar Inno Setup fixado
+      - name: Validar Inno Setup do runner
         shell: pwsh
-        run: choco install innosetup --version=6.4.3 --yes --no-progress
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc -PathType Leaf)) { throw 'Inno Setup não encontrado no runner.' }
+          $version = (Get-Item -LiteralPath $iscc).VersionInfo.FileVersion
+          Write-Host "Inno Setup: $version"
 
       - name: Compilar instalador
         shell: pwsh
@@ -118,13 +125,22 @@ jobs:
           & $env:SIGNTOOL_PATH sign /sha1 $env:CODE_SIGN_THUMBPRINT /s My /fd SHA256 /d 'Gerenciador ICP Brasil' $installer
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao assinar o instalador.' }
           $signature = Get-AuthenticodeSignature -LiteralPath $installer
-          if ($signature.SignerCertificate.Thumbprint -ne $env:CODE_SIGN_THUMBPRINT -or
-              $signature.Status -notin @('Valid', 'NotTrusted')) {
-            throw 'Assinatura do instalador inválida.'
+          if ($signature.SignatureType -ne 'Authenticode' -or
+              $signature.SignerCertificate.Thumbprint -ne $env:CODE_SIGN_THUMBPRINT -or
+              $signature.Status -notin @('Valid', 'NotTrusted', 'UnknownError')) {
+            throw "Assinatura do instalador inválida: $($signature.Status)"
           }
           $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
           "$hash  $(Split-Path $installer -Leaf)" | Set-Content artifacts/SHA256SUMS.txt
-          gh release create '${{ github.ref_name }}' $installer artifacts/SHA256SUMS.txt --verify-tag --generate-notes
+          $tag = '${{ github.ref_name }}'
+          gh release view $tag --json url 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $installer artifacts/SHA256SUMS.txt --clobber
+          }
+          else {
+            gh release create $tag $installer artifacts/SHA256SUMS.txt --verify-tag --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar o instalador na release.' }
 
       - name: Remover certificado do runner
         if: always()

@@ -77,8 +77,7 @@
             <Border Background="{ThemeResource CardBackgroundFillColorDefault}"
                     BorderBrush="{ThemeResource CardStrokeColorDefault}"
                     BorderThickness="1"
-                    CornerRadius="12"
-                    Visibility="{Binding IsAboutSearch, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                    CornerRadius="12">
                 <StackPanel>
                     <ListView ItemsSource="{Binding FilteredModules}"
                               SelectedItem="{Binding SelectedModule, Mode=TwoWay}"
@@ -101,11 +100,6 @@
                                     </Border>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <Ellipse Width="9"
-                                                 Height="9"
-                                                 Fill="{Binding RuntimeStatusBrush}"
-                                                 Visibility="{Binding ShowsRuntimeStatus, Converter={StaticResource BoolToVis}}"
-                                                 VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
@@ -119,8 +113,7 @@
                     BorderBrush="{ThemeResource CardStrokeColorDefault}"
                     BorderThickness="1"
                     CornerRadius="12"
-                    Padding="16"
-                    Visibility="{Binding IsAboutSearch, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                    Padding="16">
                 <Grid>
                     <StackPanel Visibility="{Binding ShowDefaultEmptyState, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
                         <TextBlock Text="Selecione uma funcionalidade" FontWeight="SemiBold" FontSize="16" />
@@ -636,43 +629,56 @@
                                 </StackPanel>
                         </Grid>
                         </StackPanel>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
+                </ScrollViewer>
 
-            <Border Grid.ColumnSpan="2"
-                    Background="{ThemeResource CardBackgroundFillColorDefault}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefault}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="32"
-                    Visibility="{Binding IsAboutSearch, Converter={StaticResource BoolToVis}}">
-                <StackPanel MaxWidth="620"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="12">
-                    <BitmapIcon UriSource="ms-appx:///Assets/icon.png"
-                                Width="64"
-                                Height="64"
-                                ShowAsMonochrome="False"
-                                HorizontalAlignment="Center" />
-                    <TextBlock Text="Gerenciador ICP Brasil"
-                               FontSize="28"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding AboutVersionText}"
-                               FontSize="15"
-                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="Desenvolvido pela YeZ"
-                               FontSize="13"
-                               Foreground="{ThemeResource TextFillColorSecondary}"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding AboutSummaryText}"
-                               TextAlignment="Center"
-                               TextWrapping="WrapWholeWords"
-                               Foreground="{ThemeResource TextFillColorSecondary}" />
-                </StackPanel>
+                <Grid Margin="0,6,0,0"
+                      Visibility="{Binding DataContext.SelectedModule, ElementName=RootGrid, Converter={StaticResource ModulePanelVis}, ConverterParameter=sobre}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" MaxWidth="620" Spacing="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Gerenciador ICP Brasil" FontSize="26" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding AboutVersionText}"
+                                       FontSize="15"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Text="{Binding AboutSummaryText}"
+                                       TextWrapping="WrapWholeWords"
+                                       Foreground="{ThemeResource TextFillColorSecondary}" />
+                        </StackPanel>
+
+                        <Border Padding="12"
+                                CornerRadius="8"
+                                Background="{ThemeResource CardBackgroundFillColorSecondary}">
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <Ellipse Width="12" Height="12" Fill="{Binding CertificateClientStatusBrush}" />
+                                <TextBlock Text="Cliente Rede ICP Brasil" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding CertificateClientStatusText}"
+                                           Foreground="{ThemeResource TextFillColorSecondary}" />
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2"
+                                Orientation="Horizontal"
+                                Spacing="10"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom">
+                        <TextBlock>
+                            <Hyperlink NavigateUri="https://yez.digital/gerenciador-icp-brasil/"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}">Site do Gerenciador ICP Brasil</Hyperlink>
+                        </TextBlock>
+                        <TextBlock Text="·" Foreground="{ThemeResource TextFillColorSecondary}" />
+                        <TextBlock>
+                            <Hyperlink NavigateUri="https://github.com/turri1210/GerenciadorICPBrasil"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}">Repositório no GitHub</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+                </Grid>
             </Border>
         </Grid>
 

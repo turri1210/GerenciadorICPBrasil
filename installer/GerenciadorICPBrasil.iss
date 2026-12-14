@@ -31,6 +31,7 @@ PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=commandline
 UsePreviousPrivileges=no
 CloseApplications=yes
+CloseApplicationsFilter=GerenciadorIcpBrasil.exe
 RestartApplications=no
 RestartIfNeededByRun=no
 LicenseFile=consent.txt
@@ -79,6 +80,31 @@ Filename: "{app}\GerenciadorIcpBrasil.exe"; Description: "Abrir Gerenciador ICP 
 [Code]
 var
   ProtectedWorkDirectory: string;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+  Script: string;
+begin
+  Result := '';
+  Script :=
+    '$ErrorActionPreference=''Stop''; ' +
+    '$name=''Local\GerenciadorIcpBrasil.InstallerShutdown''; ' +
+    'try { [Threading.EventWaitHandle]::OpenExisting($name).Set() | Out-Null } catch { exit 0 }; ' +
+    '$deadline=(Get-Date).AddSeconds(15); ' +
+    'while ((Get-Date) -lt $deadline) { ' +
+    '  try { $m=[Threading.Mutex]::OpenExisting(''Local\GerenciadorIcpBrasil.SingleInstance''); ' +
+    '    try { $free=$m.WaitOne(0) } catch [Threading.AbandonedMutexException] { $free=$true }; ' +
+    '    if ($free) { $m.ReleaseMutex(); $m.Dispose(); exit 0 }; $m.Dispose(); Start-Sleep -Milliseconds 250 } ' +
+    '  catch [Threading.WaitHandleCannotBeOpenedException] { exit 0 } ' +
+    '  catch { Start-Sleep -Milliseconds 250 } ' +
+    '}; exit 1';
+  if (not Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -Command "' + Script + '"', '', SW_HIDE,
+    ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
+  begin
+    Result := 'Não foi possível encerrar o Gerenciador ICP Brasil. Feche o aplicativo e tente novamente.';
+  end;
+end;
 
 function EnsureProtectedWorkDirectory(): Boolean;
 var

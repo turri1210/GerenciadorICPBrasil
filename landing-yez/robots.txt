@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://yez.digital/gerenciador-icp-brasil/sitemap.xml

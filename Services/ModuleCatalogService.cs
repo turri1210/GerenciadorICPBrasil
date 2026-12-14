@@ -25,12 +25,12 @@ public sealed class ModuleCatalogService
         var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
         return new List<ModuleItem>
         {
-            Create("leitor-certificado", "Cliente Rede ICP Brasil", "Integração local para certificados digitais A3.", version),
             Create("links-uteis", "Links úteis", "Catálogo de links importantes.", version),
             Create("leitora-biometrica", "Teste da leitora biométrica", "Teste integrado da leitora biométrica Futronic FS88H.", version),
             Create("installer-launcher", "Programas essenciais", "Instala e verifica programas complementares autorizados pelo usuário.", version),
             Create("config-auditoria", "Configuração da máquina", "Configuração e auditoria de ambientes e acessos.", version),
             Create("biometric-license-status", "Licença biométrica", "Informa o status da licença biométrica e permite backup e restauração local.", version),
+            Create("sobre", "Sobre", "Versão, links e status do Cliente Rede ICP Brasil.", version),
         };
     }
 

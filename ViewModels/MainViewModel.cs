@@ -1,9 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Text;
 using GerenciadorIcpBrasil.Models;
 using GerenciadorIcpBrasil.Services;
 using GerenciadorIcpBrasil.Modules.ConfigAuditoria.Services;
@@ -28,7 +26,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _isBusy;
     private string _searchQuery = string.Empty;
     private int _filteredCount;
-    private bool _isAboutSearch;
     private string? _lastOperationMessage;
     private GerenciadorIcpBrasil.Modules.ConfigAuditoria.ViewModels.MainViewModel? _configAuditoria;
     private InstallerLauncherViewModel? _installerLauncher;
@@ -49,6 +46,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _isBiometricDetailsExpanded;
     private Brush _biometricLicenseStatusBrush = new SolidColorBrush(Colors.DarkGray);
     private string _biometricLicenseStatusTitle = "Status não verificado";
+    private string _certificateClientStatusText = "Ligando...";
+    private Brush _certificateClientStatusBrush = new SolidColorBrush(Color.FromArgb(255, 234, 179, 8));
 
     public MainViewModel(
         ModuleCatalogService catalogService,
@@ -88,27 +87,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public bool HasSelection => SelectedModule is not null;
 
-    public bool IsAboutSearch
+    public bool ShowDefaultEmptyState => !HasSelection;
+
+    public string AboutVersionText =>
+        $"Versão {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "não identificada"}";
+
+    public string AboutSummaryText =>
+        "O Gerenciador ICP Brasil reúne verificações, orientações e ferramentas para preparar estações Windows que utilizam certificados digitais, mídias criptográficas, leitoras e biometria.";
+
+    public string CertificateClientStatusText
     {
-        get => _isAboutSearch;
+        get => _certificateClientStatusText;
         private set
         {
-            if (_isAboutSearch != value)
+            if (_certificateClientStatusText != value)
             {
-                _isAboutSearch = value;
+                _certificateClientStatusText = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(ShowDefaultEmptyState));
             }
         }
     }
 
-    public bool ShowDefaultEmptyState => !HasSelection && !IsAboutSearch;
-
-    public string AboutVersionText =>
-        $"Versão {typeof(MainViewModel).Assembly.GetName().Version?.ToString(4) ?? "não identificada"}";
-
-    public string AboutSummaryText =>
-        "O Gerenciador ICP Brasil reúne verificações, orientações e ferramentas para preparar estações Windows que utilizam certificados digitais, mídias criptográficas, leitoras e biometria.";
+    public Brush CertificateClientStatusBrush
+    {
+        get => _certificateClientStatusBrush;
+        private set
+        {
+            _certificateClientStatusBrush = value;
+            OnPropertyChanged();
+        }
+    }
 
     public string StatusText
     {
@@ -448,7 +456,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             await RunOnUiAsync(() =>
             {
                 Modules.Clear();
-                foreach (var module in modules.OrderBy(m => m.Name))
+                foreach (var module in modules
+                             .OrderBy(m => string.Equals(m.Id, "sobre", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                             .ThenBy(m => m.Name))
                 {
                     Modules.Add(module);
                 }
@@ -470,25 +480,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public Task RefreshLeitorRuntimeStatusAsync()
     {
-        var isRunning = false;
-        try
+        var (text, color) = App.ClientStatus switch
         {
-            using var client = new System.Net.Sockets.TcpClient();
-            var connect = client.ConnectAsync("127.0.0.1", CertificateBridgeService.Port);
-            isRunning = connect.Wait(TimeSpan.FromMilliseconds(300)) && client.Connected;
-        }
-        catch
+            App.CertificateClientStatus.Running => ("Ligado", Color.FromArgb(255, 34, 197, 94)),
+            App.CertificateClientStatus.Starting => ("Ligando...", Color.FromArgb(255, 234, 179, 8)),
+            _ => ("Desligado", Color.FromArgb(255, 239, 68, 68)),
+        };
+        CertificateClientStatusText = text;
+        if (CertificateClientStatusBrush is not SolidColorBrush currentBrush || currentBrush.Color != color)
         {
-            isRunning = false;
+            CertificateClientStatusBrush = new SolidColorBrush(color);
         }
-
-        var readerModule = Modules.FirstOrDefault(module =>
-            string.Equals(module.Id, ModuleCatalogService.LeitorCertificadoModuleId, StringComparison.OrdinalIgnoreCase));
-        if (readerModule is not null)
-        {
-            readerModule.IsRunning = isRunning;
-        }
-
         return Task.CompletedTask;
     }
 
@@ -600,14 +602,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void ApplyFilter()
     {
         var query = _searchQuery?.Trim();
-        IsAboutSearch = string.Equals(NormalizeSearchTerm(query), "sobre", StringComparison.Ordinal);
         FilteredModules.Clear();
 
         var selectedId = _selectedModuleId ?? SelectedModule?.Id;
-        IEnumerable<ModuleItem> items = IsAboutSearch
-            ? Enumerable.Empty<ModuleItem>()
-            : Modules;
-        if (!IsAboutSearch && !string.IsNullOrEmpty(query))
+        IEnumerable<ModuleItem> items = Modules;
+        if (!string.IsNullOrEmpty(query))
         {
             items = items.Where(m =>
                 m.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
@@ -632,26 +631,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    private static string NormalizeSearchTerm(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return string.Empty;
-        }
-
-        var decomposed = value.Trim().Normalize(NormalizationForm.FormD);
-        var normalized = new StringBuilder(decomposed.Length);
-        foreach (var character in decomposed)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
-            {
-                normalized.Append(char.ToLowerInvariant(character));
-            }
-        }
-
-        return normalized.ToString().Normalize(NormalizationForm.FormC);
-    }
-
     private void OnPropertyChanged([CallerMemberName] string? name = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
@@ -672,8 +651,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             title => _settingsService.GetCategoryExpandedState(InstallerLauncherViewModel.BuildStateKey(title), false),
             (title, isExpanded) => _ = _settingsService.SetCategoryExpandedStateAsync(InstallerLauncherViewModel.BuildStateKey(title), isExpanded),
             resolveManualDownloadDirectoryAsync);
-        InstallerLauncher.RefreshAll();
     }
+
+    public Task RefreshInstallerStatesAsync(CancellationToken cancellationToken = default)
+        => InstallerLauncher?.RefreshAllAsync(cancellationToken) ?? Task.CompletedTask;
 
     private static string BuildUsefulLinksStateKey(string category) => $"links:{category}";
 
