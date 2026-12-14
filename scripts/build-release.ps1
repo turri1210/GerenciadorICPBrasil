@@ -67,6 +67,16 @@ dotnet publish (Join-Path $repositoryRoot 'Helpers\CertificateSelector\CertSelec
     -p:PublishDir="$outputPath\Helpers\CertificateSelector\"
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar o seletor de certificados.' }
 
+$coordinatorArgs = @(
+    'publish', (Join-Path $repositoryRoot 'Helpers\UpdateCoordinator\UpdateCoordinator.csproj'),
+    '-c', 'Release', '-r', $Runtime, '--self-contained', 'true', '--no-restore',
+    "-p:Version=$Version", "-p:VersionPrefix=$Version", "-p:InformationalVersion=$Version",
+    "-p:AssemblyVersion=$Version.0", "-p:FileVersion=$Version.0",
+    "-p:PublishDir=$outputPath\Helpers\UpdateCoordinator\"
+)
+dotnet @coordinatorArgs
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar o coordenador de atualização.' }
+
 $manifestPath = Join-Path $outputPath 'app-version.json'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $manifest.version = $Version

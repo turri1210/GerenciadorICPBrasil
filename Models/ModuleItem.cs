@@ -25,6 +25,7 @@ public sealed class ModuleItem : INotifyPropertyChanged
     public string IconGlyph => Id.ToLowerInvariant() switch
     {
         "leitor-certificado" => "\uE8D2",
+        "inicio" => "\uE80F",
         "sobre" => "\uE946",
         "config-auditoria" => "\uE713",
         "installer-launcher" => "\uE896",

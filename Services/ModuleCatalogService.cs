@@ -25,6 +25,7 @@ public sealed class ModuleCatalogService
         var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
         return new List<ModuleItem>
         {
+            Create("inicio", "Início", "Novidades e resumo do computador.", version),
             Create("links-uteis", "Links úteis", "Catálogo de links importantes.", version),
             Create("leitora-biometrica", "Teste da leitora biométrica", "Teste integrado da leitora biométrica Futronic FS88H.", version),
             Create("installer-launcher", "Programas essenciais", "Instala e verifica programas complementares autorizados pelo usuário.", version),

@@ -54,6 +54,7 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
 
     public bool IsUpToDate => _state.IsUpToDate;
     public bool IsStateLoaded => _isStateLoaded;
+    public bool HasStateCheckFailed { get; private set; }
 
     public bool IsBrowserExtensionItem => Package.ExtensionInstallUri is not null;
 
@@ -208,17 +209,21 @@ public sealed class InstallerItemViewModel : INotifyPropertyChanged
     public async Task RefreshStateAsync(CancellationToken cancellationToken = default)
     {
         InstallerPackageState state;
+        var failed = false;
         try
         {
             state = await Task.Run(() => _manager.GetState(Package), cancellationToken);
         }
         catch
         {
+            failed = true;
             state = new InstallerPackageState(false, false, null, null, null);
         }
 
         _state = state;
         _isStateLoaded = true;
+        HasStateCheckFailed = failed;
+        OnPropertyChanged(nameof(HasStateCheckFailed));
         OnPropertyChanged(nameof(IsStateLoaded));
         OnPropertyChanged(nameof(InstalledVersion));
         OnPropertyChanged(nameof(IsInstalled));
