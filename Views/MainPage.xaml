@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <Page
     x:Class="GerenciadorIcpBrasil.Views.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -44,7 +44,7 @@
             </StackPanel>
             <AutoSuggestBox x:Name="SearchBox"
                             Grid.Column="1"
-                            PlaceholderText="Pesquisar funcionalidades"
+                            PlaceholderText="Pesquisar módulos e conteúdo"
                             Width="320"
                             HorizontalAlignment="Center"
                             TextChanged="OnSearchTextChanged" />
@@ -60,11 +60,6 @@
                 <ProgressRing Width="18" Height="18"
                               IsActive="{Binding IsBusy}"
                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-                <Button x:Name="AppUpdateButton"
-                        Content="Atualizar aplicativo"
-                        Click="OnCheckAppUpdateClick"
-                        IsEnabled="{Binding CanInteract}"
-                        Visibility="Collapsed" />
             </StackPanel>
         </Grid>
 
@@ -119,6 +114,58 @@
                         <TextBlock Text="Selecione uma funcionalidade" FontWeight="SemiBold" FontSize="16" />
                         <TextBlock Text="Veja os detalhes da funcionalidade desejada." Foreground="{ThemeResource TextFillColorSecondary}" />
                     </StackPanel>
+
+                    <ScrollViewer Visibility="{Binding ShowHome, Converter={StaticResource BoolToVis}}"
+                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="18" MaxWidth="840" HorizontalAlignment="Stretch" Padding="0,0,12,8">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Início" FontSize="28" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" />
+                                <TextBlock Text="{Binding AboutVersionText}" Foreground="{ThemeResource TextFillColorSecondary}" />
+                            </StackPanel>
+
+                            <Border Background="{ThemeResource CardBackgroundFillColorSecondary}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefault}" BorderThickness="1" CornerRadius="10" Padding="16">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="Novidades recentes" FontSize="17" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
+                                    <TextBlock Text="{Binding HomeReleaseHighlights}" TextWrapping="Wrap" />
+                                    <Button Content="Ver mais" Click="OnReleaseHistoryClick"
+                                            AutomationProperties.HelpText="Abre o histórico de atualizações por versão." />
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Status deste computador" FontSize="17" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
+                                <StackPanel Orientation="Horizontal" Spacing="10"
+                                            Visibility="{Binding HomeStatus.IsLoading, Converter={StaticResource BoolToVis}}">
+                                    <ProgressRing Width="18" Height="18" IsActive="{Binding HomeStatus.IsLoading}" />
+                                    <TextBlock Text="Carregando informações do computador…" VerticalAlignment="Center"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                                <Border Background="{ThemeResource CardBackgroundFillColorSecondary}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefault}" BorderThickness="1" CornerRadius="10" Padding="16">
+                                    <StackPanel Spacing="14">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Programas e drivers" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding HomeStatus.Programs}" TextWrapping="Wrap"
+                                                       Foreground="{ThemeResource TextFillColorSecondary}" />
+                                            <Button Content="Ver programas essenciais" Tag="installer-launcher" Click="OnHomeModuleClick" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Licença biométrica" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding HomeStatus.License}" TextWrapping="Wrap"
+                                                       Foreground="{ThemeResource TextFillColorSecondary}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Certificado do Biometric" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding HomeStatus.Certificate}" TextWrapping="Wrap"
+                                                       Foreground="{ThemeResource TextFillColorSecondary}" />
+                                            <Button Content="Ver licença e certificado" Tag="biometric-license-status" Click="OnHomeModuleClick" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
 
                     <ScrollViewer Visibility="{Binding SelectedModule, Converter={StaticResource ModuleDetailVis}}"
                                   Padding="0,0,12,0"
@@ -587,6 +634,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <Expander IsExpanded="{Binding IsBiometricDetailsExpanded, Mode=TwoWay}"
@@ -627,6 +675,17 @@
                                             Click="OnBiometricLicenseRestoreClick"
                                             IsEnabled="{Binding CanRestoreBiometricLicenseBackup}" />
                                 </StackPanel>
+                                <StackPanel Grid.Row="2" Spacing="6">
+                                    <TextBlock x:Name="BiometricCertificateStatus"
+                                               Foreground="{ThemeResource TextFillColorSecondary}"
+                                               TextWrapping="WrapWholeWords"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                    <Button x:Name="BiometricCertificateRepairButton"
+                                            Content="Corrigir certificado do Biometric"
+                                            Visibility="Collapsed"
+                                            Click="OnBiometricCertificateRepairClick"
+                                            AutomationProperties.HelpText="Verifica o aviso de certificado não seguro e oferece a correção para o usuário atual." />
+                                </StackPanel>
                         </Grid>
                         </StackPanel>
                 </ScrollViewer>
@@ -647,6 +706,10 @@
                             <TextBlock Text="{Binding AboutSummaryText}"
                                        TextWrapping="WrapWholeWords"
                                        Foreground="{ThemeResource TextFillColorSecondary}" />
+                            <Button x:Name="AppUpdateButton"
+                                    Content="Buscar atualização"
+                                    Click="OnCheckAppUpdateClick"
+                                    IsEnabled="{Binding CanInteract}" />
                         </StackPanel>
 
                         <Border Padding="12"

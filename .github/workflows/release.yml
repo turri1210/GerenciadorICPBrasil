@@ -81,7 +81,8 @@ jobs:
             'GerenciadorIcpBrasil.dll',
             'Helpers\ElevatedConfiguration\ConfigAuditoria.exe',
             'Helpers\ElevatedConfiguration\ConfigAuditoria.dll',
-            'Helpers\CertificateSelector\CertSelector.exe'
+            'Helpers\CertificateSelector\CertSelector.exe',
+            'Helpers\UpdateCoordinator\UpdateCoordinator.exe'
           )
           foreach ($file in $files) {
             $path = Join-Path (Resolve-Path artifacts/app-signed).Path $file

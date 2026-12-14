@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -14,6 +14,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{6154FFF8-43B8-4D04-90CE-F67A887C9A54}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SecurityPolicyChecks", "tests\SecurityPolicyChecks\SecurityPolicyChecks.csproj", "{803AB39A-6F59-4B46-8066-0F88EE1EFC72}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpdateCoordinator", "Helpers\UpdateCoordinator\UpdateCoordinator.csproj", "{08C246C5-335A-4BA0-A432-4A7A3421A53C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -40,10 +42,15 @@ Global
 		{803AB39A-6F59-4B46-8066-0F88EE1EFC72}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{803AB39A-6F59-4B46-8066-0F88EE1EFC72}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{803AB39A-6F59-4B46-8066-0F88EE1EFC72}.Release|Any CPU.Build.0 = Release|Any CPU
+		{08C246C5-335A-4BA0-A432-4A7A3421A53C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{08C246C5-335A-4BA0-A432-4A7A3421A53C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{08C246C5-335A-4BA0-A432-4A7A3421A53C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{08C246C5-335A-4BA0-A432-4A7A3421A53C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{EFF65AE8-21C2-43FE-808F-B7C313C6ECA6} = {1C2830FE-3E23-49D3-BC80-DE93062C8BD1}
 		{5CDF5BC6-FED4-4FC9-9E22-DAA0508967F4} = {1C2830FE-3E23-49D3-BC80-DE93062C8BD1}
 		{803AB39A-6F59-4B46-8066-0F88EE1EFC72} = {6154FFF8-43B8-4D04-90CE-F67A887C9A54}
+		{08C246C5-335A-4BA0-A432-4A7A3421A53C} = {1C2830FE-3E23-49D3-BC80-DE93062C8BD1}
 	EndGlobalSection
 EndGlobal
