@@ -1,8 +1,8 @@
 {
   "version": "1.2.29",
-  "publishedAt": "2026-12-18T17:50:47Z",
+  "publishedAt": "2026-12-18T17:58:14Z",
   "installerUrl": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.29/GerenciadorICPBrasilSetup-1.2.29.exe",
   "url": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.29/GerenciadorICPBrasilSetup-1.2.29.exe",
-  "sha256": "",
+  "sha256": "D8212C906D2E4B13DE7C9174E5996A2AE8D43CF23C17C76B86D1D1787BF588E7",
   "notes": "O instalador encerra o Leitor A3 legado e remove arquivos de instalações antigas antes da migração."
 }

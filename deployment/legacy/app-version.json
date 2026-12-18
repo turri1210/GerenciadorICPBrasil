@@ -1,8 +1,8 @@
 {
-  "version": "1.2.21",
-  "publishedAt": "2026-09-28T18:45:00Z",
-  "installerUrl": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.21/GerenciadorICPBrasilSetup-1.2.21.exe",
-  "url": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.21/GerenciadorICPBrasilSetup-1.2.21.exe",
-  "sha256": "9429F86621E603F1CC8C484303065A9108116B297A0D5D325BB0B03D1D69C682",
-  "notes": "A versão 1.2.21 é distribuída pelo GitHub Releases. Após esta instalação, as próximas atualizações serão consultadas diretamente no GitHub."
+  "version": "1.2.29",
+  "publishedAt": "2026-12-18T17:58:14Z",
+  "installerUrl": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.29/GerenciadorICPBrasilSetup-1.2.29.exe",
+  "url": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.29/GerenciadorICPBrasilSetup-1.2.29.exe",
+  "sha256": "D8212C906D2E4B13DE7C9174E5996A2AE8D43CF23C17C76B86D1D1787BF588E7",
+  "notes": "O instalador encerra o Leitor A3 legado e remove arquivos de instalações antigas antes da migração. Após esta instalação, as próximas atualizações serão consultadas diretamente no GitHub."
 }
