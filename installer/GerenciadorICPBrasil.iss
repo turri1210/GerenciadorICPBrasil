@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.2.13"
+  #define AppVersion "1.2.29"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\bin\Release\net8.0-windows10.0.19041.0\win-x64\publish"
@@ -85,6 +85,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
   Script: string;
+  LegacyCleanupScript: string;
 begin
   Result := '';
   Script :=
@@ -103,6 +104,38 @@ begin
     ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
   begin
     Result := 'Não foi possível encerrar o Gerenciador ICP Brasil. Feche o aplicativo e tente novamente.';
+    exit;
+  end;
+
+  LegacyCleanupScript :=
+    '$ErrorActionPreference=''Stop''; ' +
+    '$roots=@(' +
+    '  (Join-Path $env:APPDATA ''Gerenciador ICP Brasil\modules\leitor-certificado''),' +
+    '  (Join-Path $env:LOCALAPPDATA ''Gerenciador ICP Brasil\modules\leitor-certificado''),' +
+    '  (Join-Path $env:ProgramFiles ''Rede ICP Client''),' +
+    '  (Join-Path ${env:ProgramFiles(x86)} ''Rede ICP Client'')' +
+    '); ' +
+    '$roots=@($roots | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | ForEach-Object { [IO.Path]::GetFullPath($_).TrimEnd(''\'') }); ' +
+    '$processes=Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq ''Rede ICP Client.exe'' }; ' +
+    'foreach ($p in $processes) { ' +
+    '  $exe=$p.ExecutablePath; ' +
+    '  if ($exe -and ($roots | Where-Object { $exe.StartsWith($_ + ''\'', [StringComparison]::OrdinalIgnoreCase) })) { ' +
+    '    Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop ' +
+    '  } ' +
+    '}; ' +
+    '$deadline=(Get-Date).AddSeconds(10); ' +
+    'do { ' +
+    '  Start-Sleep -Milliseconds 250; ' +
+    '  $remaining=Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq ''Rede ICP Client.exe'' } | ' +
+    '    Where-Object { $exe=$_.ExecutablePath; $exe -and ($roots | Where-Object { $exe.StartsWith($_ + ''\'', [StringComparison]::OrdinalIgnoreCase) }) }; ' +
+    '} while ($remaining -and (Get-Date) -lt $deadline); ' +
+    'if ($remaining) { throw ''O Leitor A3 ainda está em execução.'' }; ' +
+    'foreach ($root in $roots) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction Stop }; ' +
+    'exit 0';
+  if (not Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -Command "' + LegacyCleanupScript + '"', '', SW_HIDE,
+    ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
+  begin
+    Result := 'Não foi possível encerrar ou remover a instalação antiga do Leitor A3. Feche o Leitor A3 e tente novamente.';
   end;
 end;
 

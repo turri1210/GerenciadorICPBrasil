@@ -768,6 +768,8 @@ namespace GerenciadorIcpBrasil
             {
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Rede ICP Client"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Rede ICP Client"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gerenciador ICP Brasil", "modules", "leitor-certificado"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gerenciador ICP Brasil", "modules", "leitor-certificado"),
             };
 
             foreach (var process in Process.GetProcessesByName("Rede ICP Client"))

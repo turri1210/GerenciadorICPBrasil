@@ -7,6 +7,11 @@ internal static class ReleaseHistory
     // Only published releases; newest first. Keep the first entries concise for the Home.
     internal static IReadOnlyList<ReleaseHistoryEntry> Entries { get; } =
     [
+        new("1.2.29",
+        [
+            "O instalador encerra o Leitor A3 legado e remove arquivos de instalações antigas antes da migração.",
+            "O Gerenciador também reconhece o Leitor A3 legado instalado nas pastas do usuário.",
+        ]),
         new("1.2.28",
         [
             "O Gerenciador verifica o certificado do Biometric ao abrir e só oferece a instalação quando você escolhe corrigir.",

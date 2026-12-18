@@ -21,7 +21,7 @@ Pré-requisitos para compilar o aplicativo:
 
 ```powershell
 dotnet restore GerenciadorICPBrasil.sln --locked-mode
-./scripts/build-release.ps1 -Version 1.2.13
+./scripts/build-release.ps1 -Version 1.2.29
 ```
 
 O script `scripts/build-release.ps1` é a referência para builds de release reproduzíveis. Ele produz o aplicativo, o seletor de certificados e o executor administrativo na mesma árvore de artefato.

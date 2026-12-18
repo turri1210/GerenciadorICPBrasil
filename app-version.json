@@ -1,8 +1,8 @@
 {
-  "version": "1.2.13",
-  "publishedAt": "2026-09-18T00:00:00Z",
-  "installerUrl": "https://sistema.redeicpbrasil.com.br/gerenciador/GerenciadorICPBrasilSetup-1.2.13.exe",
-  "url": "https://sistema.redeicpbrasil.com.br/gerenciador/GerenciadorICPBrasilSetup-1.2.13.exe",
+  "version": "1.2.29",
+  "publishedAt": "2026-12-18T17:50:47Z",
+  "installerUrl": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.29/GerenciadorICPBrasilSetup-1.2.29.exe",
+  "url": "https://github.com/turri1210/GerenciadorICPBrasil/releases/download/v1.2.29/GerenciadorICPBrasilSetup-1.2.29.exe",
   "sha256": "",
-  "notes": "Versão unificada do Gerenciador ICP Brasil. Todas as funcionalidades são atualizadas com o programa."
+  "notes": "O instalador encerra o Leitor A3 legado e remove arquivos de instalações antigas antes da migração."
 }
