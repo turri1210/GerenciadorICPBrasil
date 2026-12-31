@@ -97,23 +97,36 @@ jobs:
             }
           }
 
-      - name: Validar Inno Setup do runner
+      - name: Instalar Inno Setup 7.1.1
         shell: pwsh
         run: |
-          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path -LiteralPath $iscc -PathType Leaf)) { throw 'Inno Setup não encontrado no runner.' }
-          $version = (Get-Item -LiteralPath $iscc).VersionInfo.FileVersion
-          Write-Host "Inno Setup: $version"
+          $iscc = Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe'
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          $expectedHash = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+          try {
+            Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $installer
+            if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ine $expectedHash) {
+              throw 'Hash inesperado do instalador Inno Setup.'
+            }
+            $signature = Get-AuthenticodeSignature -LiteralPath $installer
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)CN=Pyrsys B\.V\.(,|$)') {
+              throw 'Assinatura inesperada do instalador Inno Setup.'
+            }
+            $process = Start-Process -FilePath $installer -ArgumentList '/SP-','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/ALLUSERS' -WindowStyle Hidden -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Falha ao instalar Inno Setup: $($process.ExitCode)" }
+            if (-not (Test-Path -LiteralPath $iscc -PathType Leaf)) { throw 'Inno Setup 7 nao encontrado no runner.' }
+            $version = (& $iscc --version | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0 -or $version -ne '7.1.1') { throw "Versao inesperada do Inno Setup: $version" }
+            Write-Host "Inno Setup: $version"
+            "ISCC_PATH=$iscc" >> $env:GITHUB_ENV
+          }
+          finally {
+            Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Compilar instalador
         shell: pwsh
-        run: |
-          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          $source = (Resolve-Path artifacts/app-signed).Path
-          $output = Join-Path $PWD 'artifacts\installer-unsigned'
-          New-Item -ItemType Directory -Force -Path $output | Out-Null
-          & $iscc "/DAppVersion=${{ steps.version.outputs.value }}" "/DSourceDir=$source" "/DOutputDir=$output" installer/GerenciadorICPBrasil.iss
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o instalador.' }
+        run: ./scripts/build-installer.ps1 -Version '${{ steps.version.outputs.value }}' -ArtifactDirectory artifacts/app-signed -CompilerPath $env:ISCC_PATH
 
       - name: Validar e publicar release
         shell: pwsh

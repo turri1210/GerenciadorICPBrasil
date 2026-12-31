@@ -17,11 +17,13 @@ Pré-requisitos para compilar o aplicativo:
 - Windows 10 versão 1809 ou posterior;
 - SDK .NET 8.0.425;
 - Visual Studio 2022 com desenvolvimento para desktop Windows, ou Build Tools equivalentes;
-- Inno Setup 6 para gerar o instalador.
+- Inno Setup 7 (7.1.1 no GitHub Actions) para gerar o instalador.
 
 ```powershell
 dotnet restore GerenciadorICPBrasil.sln --locked-mode
 ./scripts/build-release.ps1 -Version 1.2.29
+./scripts/verify-release.ps1 -Version 1.2.29 -ArtifactDirectory artifacts/app-unsigned
+./scripts/build-installer.ps1 -Version 1.2.29
 ```
 
 O script `scripts/build-release.ps1` é a referência para builds de release reproduzíveis. Ele produz o aplicativo, o seletor de certificados e o executor administrativo na mesma árvore de artefato.
